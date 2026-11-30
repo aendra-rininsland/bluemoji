@@ -110,6 +110,12 @@ link that instead of this file for adopters past the RENDERING.md stage.
   fresh upload previews before the firehose catches up and no shared cache keeps
   it. Refusals are `no-store` 404s and "couldn't check" is a 503. Set
   `IMG_AUTHORIZE=off` to disable the check if it misbehaves in production.
+  The proxy's logic lives in `lib/src/img-proxy/` (`@aendra/bluemoji/img-proxy`,
+  Web APIs only, no Node builtins: other AppViews run it on Workers/Deno/Bun, with a
+  Worker template in `lib/examples/cloudflare-worker`). `app/lib/server/blob-proxy.ts`
+  is a thin adapter adding `resolvePds`/`safeFetch` (connect-time address pinning,
+  which the core can't do). Change behaviour in the core, and keep it free of
+  `node:` imports; the app's `blob-proxy.test.ts` is the regression oracle.
 - **Facet/sticker/reaction claims are self-attested and must be verified**
   (RFC 0001 self-attestation amendment): `did`, `formats`, `alt`, `adultOnly`,
   `labels` on a `blue.moji.richtext.facet`, `blue.moji.embed.sticker#sticker`,
@@ -182,7 +188,9 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
    string by hand; standard ATProto client libraries will still only see
    the last URI's results until hatk's dispatch is patched upstream. POST
    procedures are unaffected (JSON bodies have real arrays, no repeated-key
-   ambiguity).
+   ambiguity)
+   Still present in hatk alpha.85 (checked: the custom-handler param builder
+   still does `params[key] = value`), so the comma workaround has to stay.
 9. **Custom `/xrpc/{nsid}` procedures always get a JSON-parsed request
    body** (`server.js`: `input = JSON.parse(await request.text())`, falling
    back to `{}` on parse failure) — a lexicon's `input.encoding` field is
@@ -235,6 +243,28 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
     checks this for every file hatk loads; run it. SvelteKit-only code under
     `app/` is compiled by Vite and is exempt, but if a `server/` file starts
     importing it, it is no longer exempt.
+
+13. **Classify uploads by their bytes, and remember ffmpeg can't decode
+    animated WebP.** A browser's MIME type and a file extension can't tell an
+    animated file from a still: an APNG saved as `.png` is reported as
+    `image/png`, and a GIF as `image/gif`. The upload page decides with
+    `classifyUpload()` (`app/lib/upload-kind.ts`) and the importers with
+    `sniffImage`/`isAnimated` (`app/lib/image.ts`), never `file.type`. Animation is converted server-side by
+    `blue.moji.collection.transcodeAnimation`: GIF and APNG through ffmpeg,
+    animated WebP through sharp (`server/_transcode-webp.ts`), because ffmpeg's
+    WebP decoder rejects animated files ("image data not found"). Re-encoding an
+    animated image through a canvas keeps only its first frame, so never do that
+    for anything `classifyUpload` calls `animated`. sharp can't read APNG
+    animation either, so keep each format on its own path.
+
+14. **hatk is pinned to an exact version, and bumping it can collide with
+    sharp.** `package.json` has `"@hatk/hatk": "0.0.1-alpha.85"` with no caret:
+    a caret range on a prerelease floats to the newest alpha on any lockfile
+    regeneration, and from alpha.100 hatk declares an optional peer
+    `sharp@^0.35.4`, which conflicts with our direct `sharp@^0.34.5` (used for
+    animated WebP, gotcha #13) and makes `npm install` fail with ERESOLVE. To
+    move hatk past alpha.99, bump `sharp` to a matching version in the same
+    change and re-run the animated WebP test (`server/_transcode-webp.test.ts`).
 
 ## Verification workflow
 
