@@ -109,10 +109,15 @@ AppView (`app.bsky.graph.getRelationships` or equivalent), with results cached
 for a bounded time. _(to verify)_ A failed lookup MUST NOT drop the reaction:
 fail open and record it for re-check.
 
-A block made **after** a reaction was indexed does not retroactively remove it
-unless the AppView re-checks. An AppView MAY re-check a post's reactions when
-it is requested after a cache expiry; it MUST NOT promise that blocks apply
-instantly.
+Relationship data (blocks here, follows in RFC 0009) comes from a lookup or a
+cache, so it is **eventually consistent**: an AppView MUST NOT promise that a
+new block or follow applies instantly. A block made **after** a reaction was
+indexed need not retroactively remove it; applying relationship rules to
+**future** reactions only is acceptable. An AppView MAY re-check a post's
+reactions when it is requested after a cache expiry, and SHOULD do so for the
+viewer-filtered lists in R3, which are computed per request anyway. (This
+matches RFC 0009, where relationship gates may be prospective and only an
+explicit list of hidden emoji must apply retroactively.)
 
 ### R3. Viewer-filtered lists (AppViews, SHOULD)
 
@@ -128,6 +133,29 @@ the viewer.
 Such responses are per-viewer. They MUST be sent `Cache-Control: private,
 no-store` (or `Vary` on the credential) and never be put behind the edge cache.
 
+#### Identifying the viewer
+
+R3 needs to know who is asking, and a third-party client (a different app, not
+moji.blue's own web pages) has no moji.blue login. The standard ATProto way is
+**inter-service authentication**: the client calls its own PDS with an
+`atproto-proxy` header naming the AppView's service DID, and the PDS forwards the
+request with a short-lived signed JWT. The AppView verifies it: `iss` is the
+viewer's DID, `aud` is the AppView's own service DID (for moji.blue,
+`did:web:moji.blue`), `lxm` is the method being called, `exp` has not passed, and
+the signature checks against the `#atproto` signing key in the viewer's DID
+document. _(to verify against the current auth spec)_ Another AppView already
+identifies its callers this way.
+
+- moji.blue's own web pages keep using their session cookie.
+- **hatk has no support for this today** (checked in alpha.85: its request
+  handling knows only its own OAuth sessions). An AppView built on it would need
+  to verify the token itself in the handler, using `@atproto/crypto` and the DID
+  resolution the AppView already does. The same capability would let third-party
+  clients call `blue.moji.collection.transcodeAnimation`, which currently needs
+  a moji.blue login.
+- An unauthenticated request gets the unfiltered, cacheable response. An
+  invalid token is an error, never silently treated as anonymous.
+
 ### R4. What is deliberately not specified
 
 - **`getItem`, `getPack`, `listCollection`** are cached and viewer-independent.
@@ -139,6 +167,16 @@ no-store` (or `Vary` on the credential) and never be put behind the edge cache.
   All of this is about what is shown.
 - **Copies** (`copyOf`) are separate emoji owned by the copier. A block of the
   original owner does not apply to a copy; the copier's own block status does.
+
+## Composition with reaction gates (RFC 0009)
+
+RFC 0009 lets the author of a post set who may react to it, and which emoji.
+Blocks and gates are independent and **both apply**: a reaction is shown only if
+no block relation rules it out (this RFC) and the post's gate accepts it (RFC
+0009). A gate never overrides a block, and a block is never a gate: blocks are a
+person's own relationship to another account, gates are a policy for one post.
+Both are evaluated by the same lookup of relationships, and an AppView SHOULD
+share that lookup and its cache.
 
 ## How a client learns the relation
 
@@ -179,11 +217,11 @@ verify all of these against the live API)_
 - **Do only R1 (client-side).** Cheapest, covers inline emoji and posts that
   already exist, and needs no AppView change. It cannot clean up reactor lists
   or counts. R1 is the minimum worth shipping; R2 and R3 build on it.
-- **Handle blocks only at ingest** (the other AppView's current plan, as they
-  have described it: drop reactions where the sender blocks or is blocked by the
-  target or the emoji owner, and check the viewer against the emoji owner on
-  view; viewer-versus-sender is skipped because counts are precomputed, possibly
-  checked when reaction counts are low). R2 and R3 are written to agree with it.
+- **Handle blocks only at ingest.** At least one other AppView does this:
+  it drops reactions where the sender blocks or is blocked by the target or the
+  emoji owner, and checks the viewer against the emoji owner on view;
+  viewer-versus-sender is skipped because counts are precomputed. R2 and R3 are
+  written to agree with it, and add the viewer-filtered lists on top.
 - **Use labels** (RFC 0007). A block is personal, so a global label is the wrong
   tool.
 - **An owner-managed deny list in the owner's repo.** More expressive, but a new
@@ -195,10 +233,14 @@ verify all of these against the live API)_
    example `shouldRenderEmoji(ownerDid, relations)`) in `@aendra/bluemoji`. No
    lexicon change, no breaking change.
 2. **Apply R1 in the moji.blue web app** for the viewer's own blocks.
-3. **R2 then R3 in the moji.blue AppView**, after confirming the Bluesky API
+3. **Service-auth verification** in the moji.blue AppView, so R3 can identify
+   viewers who are not logged in to moji.blue. This is also what lets third-party
+   clients use other authenticated methods.
+4. **R2 then R3 in the moji.blue AppView**, after confirming the Bluesky API
    behaviour and the cost, with tests for fail-open and for the cache headers.
-4. **Coordinate with other AppViews** so the semantics match, in particular the
-   other AppView already building a version of R2 and R3.
+5. **Coordinate with other AppViews** so the semantics match, in particular the
+   one that already implements a version of R2 and the viewer check, and the
+   gating work in RFC 0009.
 
 # How we teach this
 
@@ -218,8 +260,11 @@ draw the image.**
 - Should a **mute** hide emoji rendering by default, or only if the user opts in?
 - How long should relationship results be cached, given blocks are expected to
   take effect quickly?
-- When should reactions be re-checked after a block: on read, on a timer, or
-  by watching block events for the accounts involved?
+- Prospective-only is acceptable for relationship rules (see R2). Is a re-check
+  on read enough for R3, or should an AppView also watch block events for the
+  accounts involved?
+- Which library verifies service-auth tokens in a hatk AppView, and should it be
+  shared so other AppViews and moji.blue's own procedures use one implementation?
 - Should an emoji owner's block on a poster hide that owner's emoji in the
   poster's posts for other viewers? (Currently out of scope: it changes what
   third parties see.)
