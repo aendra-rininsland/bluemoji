@@ -4028,6 +4028,32 @@ export const schemaDict = {
           },
         },
       },
+      customEmoji: {
+        type: "object",
+        description:
+          "A reference to a Bluemoji, for use as the value of a reaction record that takes an open union of reaction values (for example community.lexicon.interaction.reaction). It carries only a reference and never rendering data: consumers resolve the emoji (blue.moji.collection.getItem, or the owner's repo) and show its current verified record. Formats, alt text and the adult flag are deliberately absent, since a reaction's own copy of them is self-attested (see RFC 0001 and RFC 0004).",
+        required: ["uri", "name"],
+        properties: {
+          uri: {
+            type: "string",
+            format: "at-uri",
+            description:
+              "AT-URI of the blue.moji.collection.item record. The owning DID is derived from this.",
+          },
+          cid: {
+            type: "string",
+            format: "cid",
+            description:
+              "Optional CID of the item record when the reaction was made. Informational only: editing an emoji changes its CID, so consumers MUST NOT require it to match the current record.",
+          },
+          name: {
+            type: "string",
+            maxLength: 300,
+            description:
+              "Colon-wrapped alias, e.g. :blobcat:, shown as fallback text when the emoji cannot be resolved (deleted, taken down, or unreachable). RFC 0005 limits an alias to 64 code points.",
+          },
+        },
+      },
     },
   },
   BlueMojiPacksDefs: {

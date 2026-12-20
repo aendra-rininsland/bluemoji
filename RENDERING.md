@@ -158,7 +158,12 @@ internal network. Pass a `fetch` that only connects to public https hosts.
 - **Reactions** are the next-lowest-friction addition: `blue.moji.feed.getReactions?uri={postUri}`
   against an AppView returns aggregated counts and hydrated emoji images —
   read-only support is a fetch and a loop, no facet parsing or composer
-  integration required.
+  integration required. If you meet a Bluemoji inside another lexicon's
+  reaction record (for example `community.lexicon.interaction.reaction` with a
+  `blue.moji.feed.reaction#customEmoji` value), it is only a reference: resolve
+  its `uri` the same way as a facet, draw the _current_ record, don't require the
+  optional `cid` to match (editing an emoji changes it), and show `name` as text
+  if it can't be resolved.
 - **Stickers** (`blue.moji.embed.sticker` on `post.embed`) render the same
   way as facets — `did` + a format CID — just full-size instead of inline,
   and worth the same verification caveat.

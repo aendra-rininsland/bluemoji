@@ -61,3 +61,24 @@ export function isEmojiRef<V>(v: V) {
 export function validateEmojiRef<V>(v: V) {
   return validate<EmojiRef & V>(v, id, hashEmojiRef);
 }
+
+/** A reference to a Bluemoji, for use as the value of a reaction record that takes an open union of reaction values (for example community.lexicon.interaction.reaction). It carries only a reference and never rendering data: consumers resolve the emoji (blue.moji.collection.getItem, or the owner's repo) and show its current verified record. Formats, alt text and the adult flag are deliberately absent, since a reaction's own copy of them is self-attested (see RFC 0001 and RFC 0004). */
+export interface CustomEmoji {
+  $type?: "blue.moji.feed.reaction#customEmoji";
+  /** AT-URI of the blue.moji.collection.item record. The owning DID is derived from this. */
+  uri: string;
+  /** Optional CID of the item record when the reaction was made. Informational only: editing an emoji changes its CID, so consumers MUST NOT require it to match the current record. */
+  cid?: string;
+  /** Colon-wrapped alias, e.g. :blobcat:, shown as fallback text when the emoji cannot be resolved (deleted, taken down, or unreachable). RFC 0005 limits an alias to 64 code points. */
+  name: string;
+}
+
+const hashCustomEmoji = "customEmoji";
+
+export function isCustomEmoji<V>(v: V) {
+  return is$typed(v, id, hashCustomEmoji);
+}
+
+export function validateCustomEmoji<V>(v: V) {
+  return validate<CustomEmoji & V>(v, id, hashCustomEmoji);
+}
