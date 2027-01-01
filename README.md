@@ -1237,13 +1237,14 @@ ORIGIN=http://localhost:3000 PORT=3000 ./node_modules/.bin/hatk start
 vp check                   # format, lint and type-check (0 errors expected)
 npx svelte-check           # the "Cannot find module '$hatk/client' / '$lib/…'" errors are false positives
 npx tsx server/_strip-types.test.ts   # production-boot compatibility of everything hatk loads
-npx tsx path/to/file.test.ts          # server and app tests are plain scripts
-(cd lib && npm test)                  # the library's tests
+npx tsx path/to/file.test.ts          # tests are plain scripts, run one file at a time
 ```
 
-Tests live next to the code (`*.test.ts`). `lib/src/facet/BluemojiRichText.test.ts` is
-known to fail (its fixture assigns a read-only `agent.session`); it predates an
-`@atproto/api` change and is unrelated to other work.
+Tests live next to the code (`*.test.ts`) and run one file at a time with `npx tsx`.
+(The `test` script in `lib/` does not work: `tsx` is not a workspace dependency and
+only takes one file.) `lib/src/facet/BluemojiRichText.test.ts` is known to fail on
+`main` today (its fixture assigns a read-only `agent.session`); a fix for it and for the
+bug it hid is in review.
 
 Before merging anything that touches `server/`, **boot it the way production does**
 (command [above](#deploying)), and repeat with fake `CLOUDFLARE_ZONE_ID` and
