@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts && npm rebuild better-sqlite3
 COPY . .
-RUN npx vp build
+RUN npx vp -C . build
 RUN npm prune --omit=dev
 ENV NODE_ENV=production
 EXPOSE 3000

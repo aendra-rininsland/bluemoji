@@ -11,6 +11,29 @@ you're wanting to implement Bluemoji for your AppView.
 $ npm install @aendra/bluemoji
 ```
 
+### React Native
+
+`react-native` and `lottie-react-native` are optional peer dependencies, so npm
+does not install them for you. Web, Node and Worker consumers never need them.
+If you use the React Native components (`src/components/react-native`), install
+both alongside the library, with React 19.2 or newer:
+
+```
+$ npm install @aendra/bluemoji react-native lottie-react-native
+```
+
+The peer ranges are `react-native@>=0.74.4` and `lottie-react-native@>=7.3.6`.
+`lottie-react-native` 7.4 and later needs `react-native@>=0.84` and
+`react@>=19.2`. On an older React Native (0.74 to 0.83), pin the last
+compatible version instead:
+
+```
+$ npm install @aendra/bluemoji react-native lottie-react-native@7.3.6
+```
+
+Before 5.2.0, `lottie-react-native` was a regular dependency, so upgrading React
+Native apps must add it explicitly.
+
 ## Usage
 
 There are two things you'll need to do with this to make it work:
@@ -142,6 +165,31 @@ BluemojiPicker.register();
 `blue.moji.collection.searchItems` and an `/img/{did}/{cid}` blob proxy (or
 override the `imgUrl` property with a custom resolver).
 
+#### React Native / Expo
+
+`<BluemojiPicker>` is the same picker for native apps — pure React Native
+primitives (`View`/`TextInput`/`FlatList`/`Image`), no native modules, so it
+works in a stock Expo Go app with no config plugins:
+
+```tsx
+import {
+  BluemojiPicker,
+  type BluemojiPickResult,
+} from "@aendra/bluemoji/components/react-native/picker";
+
+<BluemojiPicker
+  apiBase="https://moji.blue"
+  repo={viewerDid} // omit for network-wide search
+  onPick={(item: BluemojiPickResult) => {
+    // item = { uri, did, name, alt }
+    insertAtCursor(item.name);
+  }}
+/>;
+```
+
+Shipped as raw `.tsx` (Metro transpiles TypeScript/JSX from `node_modules` by
+convention, unlike most web bundlers) — no separate build step needed.
+
 ### Components
 
 A few display components are in development for multiple targets. To start, I hope to include renderer components for:
@@ -149,6 +197,8 @@ A few display components are in development for multiple targets. To start, I ho
 - [ ] React
 - [ ] React Native
 - [x] Web Component Custom Element (`<blue-moji>`, single-emoji display — see `components/webcomponent/webcomponent.ts`)
+
+(Pickers are a separate, already-finished component — see [Emoji picker](#emoji-picker) above for both the web and React Native versions.)
 
 ## Repo Contents
 

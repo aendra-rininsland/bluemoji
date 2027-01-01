@@ -44,7 +44,9 @@ export async function callXrpc<K extends keyof XrpcSchema & string>(
   }
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(arg || {})) {
-    if (v != null) params.set(k, String(v))
+    if (v == null) continue
+    if (Array.isArray(v)) for (const item of v) params.append(k, String(item))
+    else params.set(k, String(v))
   }
   const qs = params.toString()
   if (qs) path += `?${qs}`
