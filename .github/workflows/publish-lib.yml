@@ -3,15 +3,17 @@
 # repo + workflow filename registered as a trusted publisher for the package
 # (npmjs.com > @aendra/bluemoji > Settings > Trusted Publisher).
 #
-# Release: bump lib/package.json "version", merge, then push a tag that matches
-# it (e.g. `git tag lib-v5.2.0 && git push origin lib-v5.2.0`), or run this
+# Release: bump lib/package.json "version", merge, then publish a GitHub
+# release whose tag is `lib-v<version>` (e.g. `lib-v5.2.0`, targeting main) with
+# the release notes. Tick "pre-release" exactly when the version has a
+# pre-release suffix (5.3.0-rc.0). Drafts do nothing. You can also run this
 # workflow manually from the Actions tab (use dry_run first to rehearse). The
 # workflow only *stages* the release; approve it (2FA) to make it live.
 name: Publish @aendra/bluemoji
 
 on:
-  push:
-    tags: ["lib-v*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,6 +30,8 @@ concurrency:
 
 jobs:
   publish:
+    # Only lib releases publish; other GitHub releases in this repo are ignored.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'lib-v')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -55,6 +59,18 @@ jobs:
             exit 1
           fi
 
+      - name: Verify the release's pre-release flag matches the version
+        if: github.event_name == 'release'
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          case "$v" in *-*) want=true ;; *) want=false ;; esac
+          if [ "$IS_PRERELEASE" != "$want" ]; then
+            echo "Release pre-release flag is ${IS_PRERELEASE} but version ${v} needs ${want}" >&2
+            exit 1
+          fi
+
       - name: Build
         run: npm run build -w lib
 
@@ -66,7 +82,7 @@ jobs:
       # npmjs.com or with `npm stage approve <stage-id>`. Pre-releases go to
       # the `next` tag so they can never become `latest`.
       - name: Stage publish
-        if: github.event_name == 'push' || inputs.dry_run == false
+        if: github.event_name == 'release' || inputs.dry_run == false
         run: |
           v="$(node -p "require('./lib/package.json').version")"
           tag=latest

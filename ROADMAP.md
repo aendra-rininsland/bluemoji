@@ -140,10 +140,12 @@ pack` isn't a substitute either: it forwards to tsdown and ignores this
    actual installed dependency, not just a local build artifact.
 
    **Releasing now** (`.github/workflows/publish-lib.yml`): bump `lib/package.json`,
-   merge, then push tag `lib-v<version>` (or run the workflow manually with
-   `dry_run`). Uses npm trusted publishing (OIDC), so no npm token is stored; the
-   package's Trusted Publisher setting on npmjs.com must name this repo and
-   workflow file.
+   merge, then publish a GitHub release tagged `lib-v<version>` (pre-release box
+   ticked exactly for `-rc` style versions), with the release notes. That stages
+   the version on npm (`npm stage publish`); approve it with 2FA to make it
+   live. The workflow can also be run manually with `dry_run`. Uses npm trusted
+   publishing (OIDC), so no npm token is stored; the package's Trusted Publisher
+   setting on npmjs.com must name this repo and workflow file.
 
 5. **Backfill/monitoring hygiene** — checked 2026-07-08: memory 206 MB
    current / 219 MB max over the last hour (8 GB limit), disk 138 MB / 500 MB
