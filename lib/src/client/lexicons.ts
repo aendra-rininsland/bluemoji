@@ -3247,6 +3247,12 @@ export const schemaDict = {
               description:
                 "The handle or DID of the repo to list. Defaults to the authenticated caller if omitted.",
             },
+            kind: {
+              type: "string",
+              knownValues: ["emoji", "sticker"],
+              description:
+                "Only return items of this kind. 'emoji' returns items with an inline rendition (png_128, webp_128, gif_128, apng_128 or lottie in formats); 'sticker' returns items with a stickerFormats rendition. An item with both appears under both. Omit to return every item, including sticker-only ones whose formats is empty (RFC 0003 amendment). A page can hold fewer than 'limit' items while a cursor is still returned.",
+            },
             limit: {
               type: "integer",
               minimum: 1,
@@ -3421,6 +3427,12 @@ export const schemaDict = {
               format: "at-identifier",
               description:
                 "Restrict results to a single repo's collection, using substring matching. Network-wide whole-word search when omitted.",
+            },
+            kind: {
+              type: "string",
+              knownValues: ["emoji", "sticker"],
+              description:
+                "Only return items of this kind. 'emoji' returns items with an inline rendition (png_128, webp_128, gif_128, apng_128 or lottie in formats); 'sticker' returns items with a stickerFormats rendition. An item with both appears under both. Omit to return every item, including sticker-only ones whose formats is empty (RFC 0003 amendment). A page can hold fewer than 'limit' items while a cursor is still returned.",
             },
             limit: {
               type: "integer",
@@ -4324,6 +4336,12 @@ export const schemaDict = {
               type: "string",
               format: "at-uri",
               description: "Reference (AT-URI) of the pack record to hydrate.",
+            },
+            kind: {
+              type: "string",
+              knownValues: ["emoji", "sticker"],
+              description:
+                "Only return items of this kind. 'emoji' returns items with an inline rendition (png_128, webp_128, gif_128, apng_128 or lottie in formats); 'sticker' returns items with a stickerFormats rendition. An item with both appears under both. Omit to return every item, including sticker-only ones whose formats is empty (RFC 0003 amendment). A page can hold fewer than 'limit' items while a cursor is still returned.",
             },
             limit: {
               type: "integer",

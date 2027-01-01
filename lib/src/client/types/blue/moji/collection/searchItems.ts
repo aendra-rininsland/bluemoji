@@ -17,6 +17,8 @@ export type QueryParams = {
   q: string;
   /** Restrict results to a single repo's collection, using substring matching. Network-wide whole-word search when omitted. */
   repo?: string;
+  /** Only return items of this kind. 'emoji' returns items with an inline rendition (png_128, webp_128, gif_128, apng_128 or lottie in formats); 'sticker' returns items with a stickerFormats rendition. An item with both appears under both. Omit to return every item, including sticker-only ones whose formats is empty (RFC 0003 amendment). A page can hold fewer than 'limit' items while a cursor is still returned. */
+  kind?: "emoji" | "sticker" | (string & {});
   limit?: number;
   cursor?: string;
 };

@@ -18,6 +18,8 @@
  *   placeholder  Input placeholder text.
  *   limit        Max results per search (default 24).
  */
+import { hasInlineRendition } from "../../util/itemKind";
+
 export class BluemojiPicker extends HTMLElement {
   static observedAttributes = ["api-base", "repo", "placeholder", "limit"];
 
@@ -109,7 +111,8 @@ export class BluemojiPicker extends HTMLElement {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body = await res.json();
-      items = body.items ?? [];
+      // Sticker-only items (empty formats) have nothing to show in an emoji picker
+      items = (body.items ?? []).filter((item: any) => hasInlineRendition(item.formats));
     } catch (err) {
       if (seq !== this.#requestSeq) return; // a newer search superseded this one
       this.#status!.textContent = "Search failed.";

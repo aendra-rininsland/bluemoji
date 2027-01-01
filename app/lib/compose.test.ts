@@ -101,4 +101,5 @@ assert.deepEqual(
   [":blobcat_happy:"],
 );
 assert.deepEqual(suggest(emoji, "zzz"), []);
+assert.deepEqual(suggest(emoji, "nocids"), [], "a sticker-only item isn't suggested inline");
 console.log("compose helper tests passed");
