@@ -100,7 +100,10 @@ link that instead of this file for adopters past the RENDERING.md stage.
   `aliasToRkey()` — never `name.replace(/:/g, "")`.
 - **Emoji vs sticker**: one record type; an item with `stickerFormats`
   (512px renditions) is sticker-capable, `formats` (128px) alone is
-  inline-only. No `kind` enum.
+  inline-only. No `kind` enum. An item with `stickerFormats` and an _empty_
+  `formats` (the key is required, its slots are not) is a **sticker only**
+  (RFC 0003 amendment): emoji surfaces skip it, and a copy must carry both
+  `formats` and `stickerFormats`.
 - **Cross-repo blob references are impossible** in ATProto, so facets,
   sticker embeds, and reaction `emojiRef`s carry **CID strings + a did**
   (URL construction without round-trips), never `blob` refs. Blobs only

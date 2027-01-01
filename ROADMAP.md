@@ -15,7 +15,8 @@ Shipped and live at <https://moji.blue> (Railway project "Bluemoji", service
   `getPack`/`getActorPacks`/`getPacks`.
 - **Stickers** (RFC 0003): `stickerFormats` on items (presence = sticker-
   capable), `blue.moji.embed.sticker` post embed, 512px generation on upload,
-  rendering on post pages.
+  rendering on post pages. Sticker-only items (empty `formats` plus
+  `stickerFormats`) are defined by the RFC 0003 amendment.
 - **Reactions** (RFC 0004): `blue.moji.feed.reaction` records,
   `getReactions` aggregation, reaction bar + picker on post pages.
 - **Internationalised aliases** (RFC 0005): Punycode `xn--` rkeys, Unicode
@@ -128,7 +129,7 @@ Done:
    `build` script itself ran raw `vite build`, but this project's tooling
    never exposes a bare `vite` binary (everything goes through `vp`) — so
    `npm run build` (and therefore `prepublishOnly`) failed outright. `vp
-pack` isn't a substitute either: it forwards to tsdown and ignores this
+   pack` isn't a substitute either: it forwards to tsdown and ignores this
    package's `vite.config.ts` entirely, silently producing a single generic
    `dist/index.mjs` that doesn't match `package.json`'s actual three-entry
    `exports` map. `vp build` (the generic Vite wrapper, not `vp pack`) is
@@ -188,7 +189,7 @@ movers: deer.social forks, Klearsky, TOKIMEKI, Ouranos.
   substrings (confirmed live: "cat" finds `:blobcat:`, but "blob" alone does
   not) — documented honestly in the lexicon rather than oversold as generic
   substring search. `<blue-moji-picker>` (`lib/src/components/webcomponent/
-picker.ts`) is a debounced search-as-you-type Custom Element dispatching a
+  picker.ts`) is a debounced search-as-you-type Custom Element dispatching a
   `moji-pick` event; verified in a real browser against a live local hatk
   server (correct URL construction, correct results for both matching
   modes, correct event payload on click, clean input-clear behaviour, no
@@ -392,10 +393,10 @@ picker.ts`) is a debounced search-as-you-type Custom Element dispatching a
   an export in one pass wasn't realistic, so this pass is export-only.
 
   New `GET /packs/:handle/:rkey/export` (`app/routes/packs/[handle]/[rkey]/
-export/+server.ts`) downloads a portable bundle for sticker-capable pack
+  export/+server.ts`) downloads a portable bundle for sticker-capable pack
   items: `manifest.proto` (Signal's **real** `StickerPack` protobuf schema
   — fetched from `signalapp/Signal-Desktop`'s `sticker-creator/protos/
-Stickers.proto` via `gh api`, not guessed), a `manifest.json` mirror, one
+  Stickers.proto` via `gh api`, not guessed), a `manifest.json` mirror, one
   `N.webp` per item plus `cover.webp`, and a `README.txt` explaining this
   is a portable bundle for use with a Signal-compatible packaging tool
   (e.g. `sticker-convert`) — moji.blue has no Signal API credentials to
