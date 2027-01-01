@@ -1296,7 +1296,8 @@ WebP, and Lottie), Mastodon and zip import, packs (with Signal export), the comp
 with stickers, reactions and trending, licence and source with copy gating, the
 image proxy with a per-request allow-list, SSRF-hardened fetching, cache purging on
 takedowns and edits, `verifyEmojiClaim`, and a portable image-proxy core with a
-Cloudflare Worker template. The lexicons are published on the network.
+Cloudflare Worker template. The lexicons are published on the network, and the
+repository has an MIT `LICENSE`.
 
 **Written and in review (open pull requests, not yet merged or released):**
 
@@ -1309,7 +1310,6 @@ Cloudflare Worker template. The lexicons are published on the network.
   value in other lexicons' reaction records (for example
   `community.lexicon.interaction.reaction`).
 - Draft RFCs on **blocks and mutes** (0008) and **reaction gating** (0009).
-- A `LICENSE` file.
 
 **Known gaps:**
 
@@ -1378,6 +1378,4 @@ This covers the code in this repository, not the emoji people publish with it.
 Those belong to their creators, who can state terms in each record's `license`
 field ([RFC 0006](rfcs/0006-license-and-source.md)).
 
-> Note: the `LICENSE` file and the published package's licence field are being
-> added in an open pull request; until it merges, the repository has no `LICENSE` file
-> and the npm package still declares ISC.
+The repository is MIT licensed, but the **5.1.0 package on npm still declares ISC**; it will say MIT from the next release.
