@@ -11,6 +11,7 @@
  * debounce window, same stale-response guard) for the DOM equivalent.
  */
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { hasInlineRendition } from "../../util/itemKind";
 import {
   ActivityIndicator,
   FlatList,
@@ -109,7 +110,8 @@ export function BluemojiPicker({
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const body = (await res.json()) as { items?: SearchItem[] };
         if (seq !== requestSeq.current) return; // superseded by a newer search
-        setItems(body.items ?? []);
+        // Sticker-only items (empty formats) have nothing to show in an emoji picker
+        setItems((body.items ?? []).filter((item) => hasInlineRendition(item.formats)));
       } catch (err) {
         if (seq !== requestSeq.current) return;
         setError(err instanceof Error ? err.message : "Search failed.");

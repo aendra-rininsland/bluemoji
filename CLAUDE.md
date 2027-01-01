@@ -63,6 +63,15 @@ link that instead of this file for adopters past the RENDERING.md stage.
   AppView views, `safeHref`/`Provenance.svelte` in the UI): a stored `source`
   may be `javascript:`/`data:`, and only http(s) may ever become a link. Forms
   use `ProvenanceFields.svelte`; a copy (`copyItem`) carries the license over, and is only offered when `isCopyable(license)` — no license or `LicenseRef-All-Rights-Reserved` blocks it.
+- `app/lib/item-kind.ts` — emoji vs sticker, derived from renditions (RFC 0003
+  amendment): `hasInlineRendition`, `hasStickerRendition`, and the optional
+  `kind` (`emoji`|`sticker`) filter on `searchItems`, `listCollection` and
+  `getPack` (`kindSql` for the SQL paths, `matchesKind` where a page is
+  filtered after the fact, so a filtered page can be short). Any new UI that
+  lists items must not assume `formats.png_128` exists: a sticker-only item
+  has an empty `formats`, so emoji surfaces skip it and generic lists fall back
+  to `stickerThumbUrl`. Copying an item must copy `stickerFormats` too.
+  `lib/src/util/itemKind.ts` is a small copy for the pickers; keep in sync.
 - `app/lib/alias.ts` — canonical RFC 0005 implementation (alias
   canonicalisation + Punycode rkey encoding). **Duplicated** in
   `lib/src/util/alias.ts` for the published package; keep the two in sync.

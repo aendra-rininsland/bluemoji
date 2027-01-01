@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 import { parseViewer } from "$hatk/client";
-import { resolvePds, imgUrl, animatedImgUrl } from "$lib/pds";
+import { resolvePds, imgUrl, animatedImgUrl, stickerThumbUrl } from "$lib/pds";
+import { hasInlineRendition, hasStickerRendition } from "$lib/item-kind";
 import { pdsGet } from "$lib/server/pds-get";
 import type { PageServerLoad } from "./$types";
 
@@ -47,13 +48,16 @@ export const load: PageServerLoad = async ({ params, fetch, cookies }) => {
   const hydrated = items.map((item) => {
     const { subject } = item;
     const formats = subject.formats ?? {};
+    // A sticker-only item has no inline rendition (RFC 0003 amendment): show its sticker
+    const stickerOnly = !hasInlineRendition(formats) && hasStickerRendition(subject.stickerFormats);
     const imageUrl = subject.did
       ? (imgUrl(subject.did, formats.png_128) ??
         imgUrl(subject.did, formats.webp_128) ??
-        imgUrl(subject.did, formats.gif_128))
+        imgUrl(subject.did, formats.gif_128) ??
+        (stickerOnly ? stickerThumbUrl(subject.did, subject.stickerFormats) : null))
       : null;
     const animatedUrl = subject.did ? animatedImgUrl(subject.did, formats) : null;
-    return { ...item, imageUrl, animatedUrl };
+    return { ...item, imageUrl, animatedUrl, stickerOnly };
   });
 
   const isOwner = viewer?.did === pack.creator?.did;
@@ -75,7 +79,8 @@ export const load: PageServerLoad = async ({ params, fetch, cookies }) => {
           name: (r.value?.name as string) ?? "",
           imageUrl:
             imgUrl(viewer.did, r.value?.formats?.png_128) ??
-            imgUrl(viewer.did, r.value?.formats?.webp_128),
+            imgUrl(viewer.did, r.value?.formats?.webp_128) ??
+            stickerThumbUrl(viewer.did, r.value?.stickerFormats),
         }));
       }
     }

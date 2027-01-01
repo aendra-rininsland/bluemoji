@@ -19,6 +19,7 @@ interface ItemRow {
   did: string;
   adult_only: number | null;
   formats: string | null;
+  sticker_formats: string | null;
 }
 
 /** The PDS for a DID, or null. Shared with the app: bounded cache, public https endpoints only. */
@@ -88,7 +89,7 @@ async function previewEmoji(ctx: OpengraphContext, packUri: string, limit: numbe
 
     const placeholders = subjects.map((_, i) => `$${i + 1}`).join(",");
     const rows = (await ctx.db.query(
-      `SELECT uri, did, adult_only, formats FROM "blue.moji.collection.item" WHERE uri IN (${placeholders})`,
+      `SELECT uri, did, adult_only, formats, sticker_formats FROM "blue.moji.collection.item" WHERE uri IN (${placeholders})`,
       subjects,
     )) as ItemRow[];
     const byUri = new Map(rows.map((r) => [r.uri, r]));
@@ -103,7 +104,9 @@ async function previewEmoji(ctx: OpengraphContext, packUri: string, limit: numbe
       const row = byUri.get(uri);
       if (!row || row.adult_only || takendown.has(row.did) || hiddenItems.has(uri)) continue;
       const formats = parseJson(row.formats) as { png_128?: unknown } | undefined;
-      const cid = blobRefCid(formats?.png_128);
+      // A sticker-only item has no inline rendition: show its sticker instead
+      const sticker = parseJson(row.sticker_formats) as { png_512?: unknown } | undefined;
+      const cid = blobRefCid(formats?.png_128) ?? blobRefCid(sticker?.png_512);
       if (cid) candidates.push({ did: row.did, cid });
       if (candidates.length >= limit + CANDIDATE_SLACK) break;
     }

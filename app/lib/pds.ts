@@ -138,6 +138,20 @@ export function bestImgUrl(did: string, formats: Record<string, unknown> | undef
 }
 
 /**
+ * Image for an item that has only sticker renditions (a sticker-only item,
+ * RFC 0003 amendment), so lists do not show it blank. The static PNG first:
+ * these are thumbnails.
+ */
+export function stickerThumbUrl(did: string, stickerFormats: Record<string, unknown> | undefined) {
+  return (
+    imgUrl(did, stickerFormats?.png_512) ??
+    imgUrl(did, stickerFormats?.webp_512) ??
+    imgUrl(did, stickerFormats?.gif_512) ??
+    imgUrl(did, stickerFormats?.apng_512)
+  );
+}
+
+/**
  * Same-origin blob URL through the /img proxy, so assets are edge-cacheable
  * and same-origin for client-side fetches. Accepts a BlobRef or raw CID.
  */
