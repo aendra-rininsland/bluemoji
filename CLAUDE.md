@@ -95,6 +95,11 @@ link that instead of this file for adopters past the RENDERING.md stage.
   featured, OG cards and `/img`; `bluemoji-adult` forces `adultOnly`. Any new
   read path that returns emoji must go through `withoutTakenDownItems` /
   `takendownItemUris` and `itemView`, or a taken-down emoji will leak.
+- `server/_report-notify.ts`, `_report-actions.ts`, `_report-tokens.ts`,
+  `setup-report-notify.ts`, `act-on-report.ts` — moderation reports to the admin's
+  phone via ntfy, with Dismiss / Mark violation / Take down buttons; off unless
+  `REPORT_NTFY_TOPIC` and `REPORT_ACTION_SECRET` are set. Tokens are signed,
+  short-lived and single-use; see `docs/phone-moderation.md` before changing it.
 - `hatk.config.ts` — relay, DB, OAuth scopes, and the **collections
   allowlist** (see gotcha #1 below).
 - `hatk.generated.ts` / `hatk.generated.client.ts` — regenerated artifacts;

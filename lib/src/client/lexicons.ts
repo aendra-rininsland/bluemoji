@@ -4042,6 +4042,43 @@ export const schemaDict = {
       },
     },
   },
+  BlueMojiModerationActOnReport: {
+    lexicon: 1,
+    id: "blue.moji.moderation.actOnReport",
+    defs: {
+      main: {
+        type: "procedure",
+        description:
+          "Act on the open reports about one subject, using a signed single-use token from a moderation notification (no login). Tokens expire, name one action on one subject, and cover only the reports that existed when issued. An `undo` token reverses one earlier action. Implemented by AppView.",
+        input: {
+          encoding: "application/json",
+          schema: {
+            type: "object",
+            required: ["token"],
+            properties: {
+              token: {
+                type: "string",
+                maxLength: 2048,
+              },
+            },
+          },
+        },
+        output: {
+          encoding: "application/json",
+          schema: {
+            type: "object",
+            required: ["status"],
+            properties: {
+              status: {
+                type: "string",
+                knownValues: ["applied", "undone", "confirmation-sent", "already-handled"],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   BlueMojiModerationApplyLabel: {
     lexicon: 1,
     id: "blue.moji.moderation.applyLabel",
@@ -4959,6 +4996,7 @@ export const ids = {
   BlueMojiFeedGetReactions: "blue.moji.feed.getReactions",
   BlueMojiFeedGetTrending: "blue.moji.feed.getTrending",
   BlueMojiFeedReaction: "blue.moji.feed.reaction",
+  BlueMojiModerationActOnReport: "blue.moji.moderation.actOnReport",
   BlueMojiModerationApplyLabel: "blue.moji.moderation.applyLabel",
   BlueMojiPacksDefs: "blue.moji.packs.defs",
   BlueMojiPacksGetActorPacks: "blue.moji.packs.getActorPacks",
