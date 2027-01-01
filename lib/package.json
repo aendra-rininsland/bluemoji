@@ -1,6 +1,6 @@
 {
   "name": "@aendra/bluemoji",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "Client library for Bluemoji (moji.blue)",
   "keywords": [
     "atproto"
@@ -33,8 +33,15 @@
       "types": "./dist/render/index.d.ts",
       "import": "./dist/render.js"
     },
-    "./components/webcomponent/picker": "./src/components/webcomponent/picker.ts",
-    "./components/webcomponent/webcomponent": "./src/components/webcomponent/webcomponent.ts",
+    "./components/webcomponent/picker": {
+      "types": "./dist/components/webcomponent/picker.d.ts",
+      "import": "./dist/picker.js"
+    },
+    "./components/webcomponent/webcomponent": {
+      "types": "./dist/components/webcomponent/webcomponent.d.ts",
+      "import": "./dist/webcomponent.js"
+    },
+    "./components/react-native/picker": "./src/components/react-native/Picker.tsx",
     "./verify": {
       "types": "./dist/verify/index.d.ts",
       "import": "./dist/verify.js"
