@@ -5,7 +5,8 @@
 #
 # Release: bump lib/package.json "version", merge, then push a tag that matches
 # it (e.g. `git tag lib-v5.2.0 && git push origin lib-v5.2.0`), or run this
-# workflow manually from the Actions tab (use dry_run first to rehearse).
+# workflow manually from the Actions tab (use dry_run first to rehearse). The
+# workflow only *stages* the release; approve it (2FA) to make it live.
 name: Publish @aendra/bluemoji
 
 on:
@@ -39,11 +40,9 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing needs npm >= 11.5.1.
-      - name: Check npm version
-        run: |
-          npm --version
-          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm >= 11.5.1 required"); process.exit(1) }' "$(npm --version)"
+      # `npm stage` needs npm >= 11.15.0 (trusted publishing needs >= 11.5.1).
+      - name: Install npm 11 (latest)
+        run: npm install -g npm@11 && npm --version
 
       - run: npm ci
 
@@ -62,6 +61,15 @@ jobs:
       - name: Show tarball contents
         run: npm pack -w lib --dry-run
 
-      - name: Publish
+      # Staged publishing: this uploads the tarball to npm's stage queue; it
+      # is NOT live until a maintainer approves it with 2FA, either on
+      # npmjs.com or with `npm stage approve <stage-id>`. Pre-releases go to
+      # the `next` tag so they can never become `latest`.
+      - name: Stage publish
         if: github.event_name == 'push' || inputs.dry_run == false
-        run: npm publish -w lib --access public --provenance
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          tag=latest
+          case "$v" in *-*) tag=next ;; esac
+          npm stage publish -w lib --access public --provenance --tag "$tag"
+          npm stage list -w lib || true
