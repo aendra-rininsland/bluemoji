@@ -1,12 +1,17 @@
 {
   "name": "@aendra/bluemoji",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Client library for Bluemoji (moji.blue)",
   "keywords": [
     "atproto"
   ],
   "license": "MIT",
   "author": "Ændra Rininsland",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aendra-rininsland/bluemoji.git",
+    "directory": "lib"
+  },
   "files": [
     "dist",
     "src"
