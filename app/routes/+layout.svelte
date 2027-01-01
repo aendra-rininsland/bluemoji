@@ -2,14 +2,15 @@
   import '../app.css'
   import { page } from '$app/state'
 
-  let { children } = $props()
+  let { children, data } = $props()
 
-  const navItems = [
+  const navItems = $derived([
     { href: '/', label: 'Home', icon: 'A' },
     { href: '/featured', label: 'Featured', icon: 'F' },
-    { href: '/gallery', label: 'Trending', icon: 'B' },
+    // Uncurated, so admins only (enforced in gallery/+page.server.ts)
+    ...(data.viewerIsAdmin ? [{ href: '/gallery', label: 'Trending', icon: 'B' }] : []),
     { href: '/packs', label: 'Packs', icon: 'C' },
-  ]
+  ])
 </script>
 
 <div class="site-marquee" aria-hidden="true">
