@@ -737,12 +737,13 @@ feature type. The full snippet, and what it does not do, is in
 A worked implementation is
 [`app/lib/compose.ts`](app/lib/compose.ts) (`findEmoji`, `buildEmojiFacets`).
 
-> **Known issue with the library's facet helper.** `BluemojiRichText.detectFacets()` in
-> `@aendra/bluemoji/facet` currently writes the deprecated **`formats_v0`** facet shape
-> and only reads `formats_v0` items, so for any emoji created today (`formats_v1`) it
-> produces a facet with **no image CIDs**. Until that is fixed, build facets yourself
-> as above (or copy `buildEmojiFacets`), and do not rely on the facet's formats
-> anyway: verify instead.
+> **Version note for the library's facet helper.** `BluemojiRichText.detectFacets()`
+> in `@aendra/bluemoji/facet` writes `formats_v1` facets (CID strings) and leaves an
+> alias that isn't one of the author's emoji as plain text. That fix is on `main` but
+> **not in the 5.1.0 npm release**, which writes the deprecated `formats_v0` shape and
+> produces a facet with no image CIDs for any emoji made today. On 5.1.0, build facets
+> yourself as above (or copy `buildEmojiFacets`), and either way do not rely on the
+> facet's formats: verify instead.
 
 To attach a sticker, write a post whose `embed` is a `blue.moji.embed.sticker` as
 shown [above](#bluemojiembedsticker-a-sticker-on-a-post): `record` is a strong ref to
@@ -966,7 +967,7 @@ npm install @aendra/bluemoji     # Node 24 or newer
 | Import                                                  | What it gives you                                                                                                                                                               | Published in 5.1.0?     |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | `@aendra/bluemoji`                                      | Re-exports facet, render, alias helpers and (on `main`) verify.                                                                                                                 | yes, but without verify |
-| `@aendra/bluemoji/facet`                                | `BluemojiRichText` (extends `@atproto/api`'s `RichText`) and `detectFacets`. **See the known issue above.**                                                                     | yes                     |
+| `@aendra/bluemoji/facet`                                | `BluemojiRichText` (extends `@atproto/api`'s `RichText`) and `detectFacets`. **`detectFacets` is fixed on `main` only; see the version note above.**                                                                     | yes                     |
 | `@aendra/bluemoji/render`                               | `render()`: draws a facet as `<img>` or `<canvas>`. **On `main` it draws what the facet claims (it does not verify).** A version that renders the verified record is in review. | yes                     |
 | `@aendra/bluemoji/verify`                               | `verifyEmojiClaim()`, see the [trust model](#the-trust-model-verify-dont-trust).                                                                                                | **no**                  |
 | `@aendra/bluemoji/img-proxy`                            | `createBlobProxy`, `checkBlobAuthorizer`, and the policy helpers. Web APIs only.                                                                                                | **no**                  |
@@ -1315,9 +1316,9 @@ repository has an MIT `LICENSE`.
 **Known gaps:**
 
 - Blocks and mutes are not honoured anywhere yet.
-- The library's facet helper writes deprecated `formats_v0` facets (see
+- The latest npm release (5.1.0) predates `./verify`, `./img-proxy` and the
+  `detectFacets` fix (it still writes `formats_v0` facets; see
   [Building a client](#tier-3-compose-write-facets-and-stickers)).
-- The latest npm release predates `./verify` and `./img-proxy`.
 - Emoji disappear when their owner's account or record does, and posts that used them
   fall back to text. Copies are the only defence.
 - A moderator review workflow for reports is not built.
