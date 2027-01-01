@@ -151,8 +151,8 @@ link that instead of this file for adopters past the RENDERING.md stage.
 5. After editing lexicons: `./node_modules/.bin/hatk generate types`, and
    hatk auto-migrates SQLite columns on next boot. For the npm lib:
    `cd lib && ../node_modules/.bin/lex gen-api ./src/client
-../lexicons/app/bsky/*/* ../lexicons/com/atproto/*/*
-../lexicons/blue/moji/*/* --yes`.
+   ../lexicons/app/bsky/*/* ../lexicons/com/atproto/*/*
+   ../lexicons/blue/moji/*/* --yes`.
 6. XRPC handler param/ctx surface: see `@hatk/hatk/dist/xrpc.d.ts`
    (`XrpcContext`) — includes `packCursor`/`unpackCursor` for keyset
    pagination, `blobUrl`, `search`, `exists`, PDS-proxied record writes.
@@ -162,8 +162,8 @@ link that instead of this file for adopters past the RENDERING.md stage.
    undici error) unless `ORIGIN` and `PORT` env vars are set when starting
    hatk — SvelteKit's server-side `fetch` needs an explicit origin to
    self-resolve in this setup, and hatk doesn't infer one. `.claude/
-launch.json`'s "hatk" config wraps the start command in `env ORIGIN=http://
-localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
+   launch.json`'s "hatk" config wraps the start command in `env ORIGIN=http://
+   localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
    outside that (bare terminal, a different script) needs the same env vars
    or every page using this pattern (packs, gallery) will silently 500 on
    its data load and render an empty/default state. Confirmed this is
@@ -258,13 +258,17 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
     animation either, so keep each format on its own path.
 
 14. **hatk is pinned to an exact version, and bumping it can collide with
-    sharp.** `package.json` has `"@hatk/hatk": "0.0.1-alpha.85"` with no caret:
-    a caret range on a prerelease floats to the newest alpha on any lockfile
-    regeneration, and from alpha.100 hatk declares an optional peer
-    `sharp@^0.35.4`, which conflicts with our direct `sharp@^0.34.5` (used for
-    animated WebP, gotcha #13) and makes `npm install` fail with ERESOLVE. To
-    move hatk past alpha.99, bump `sharp` to a matching version in the same
-    change and re-run the animated WebP test (`server/_transcode-webp.test.ts`).
+    sharp.** `package.json` pins `@hatk/hatk` (currently `0.0.1-alpha.112`) with
+    no caret: a caret range on a prerelease floats to the newest alpha on any
+    lockfile regeneration. From alpha.100 hatk declares an optional peer
+    `sharp@^0.35.4`, so `sharp` must stay on `^0.35` (used for animated WebP,
+    gotcha #13; re-run `server/_transcode-webp.test.ts` after any bump).
+    alpha.113 and later cannot be installed: they depend on a `workspace:*`
+    package (`npm install` fails with EUNSUPPORTEDPROTOCOL), and alpha.115 also
+    moves to `@atproto/*` "spaces" prereleases. Recheck before bumping. Since
+    alpha.100 hatk's generated client sends array params as repeated keys, but
+    the server-side dispatch in gotcha #8 is unverified, so keep the comma
+    workaround.
 
 ## Verification workflow
 
@@ -288,7 +292,7 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
 - **Before merging anything that touches `server/` or what it imports, boot it
   the way production does** (this catches gotcha #12, which `hatk start` hides):
   `NODE_ENV=production RAILWAY_PUBLIC_DOMAIN=moji.blue timeout 25 node
---experimental-strip-types node_modules/@hatk/hatk/dist/main.js hatk.config.ts`
+  --experimental-strip-types node_modules/@hatk/hatk/dist/main.js hatk.config.ts`
   (needs a writable `/data`), and expect `hatk running:`. Repeat with fake
   `CLOUDFLARE_ZONE_ID` / `CLOUDFLARE_API_TOKEN` set, since the cache purger only
   loads when they are. Run `npx tsx server/_strip-types.test.ts` too.
@@ -305,7 +309,7 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
   Status: `railway status`; logs: `railway logs` / `railway logs --build`.
 - Env: `RAILWAY_PUBLIC_DOMAIN=moji.blue` (overrides the injected var; OAuth
   issuer + client metadata derive from it), `NODE_OPTIONS=--max-old-space-
-size=4096` (backfill CAR imports spike; V8's default 2GB cap crashed prod).
+  size=4096` (backfill CAR imports spike; V8's default 2GB cap crashed prod).
 - moji.blue DNS is on Cloudflare, proxied, SSL mode **Full** (Flexible
   causes an infinite 301 loop with Railway). Cache Rules: `/img/*` (done, see
   ROADMAP Phase 2) and `blue.moji.collection.getItem` (Edge TTL override, since
@@ -422,4 +426,5 @@ For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/
 
 - [ ] Run `vp install` after pulling remote changes and before getting started.
 - [ ] Run `vp check` and `vp test` to validate changes.
+
 <!--VITE PLUS END-->
