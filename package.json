@@ -1,6 +1,7 @@
 {
   "name": "bluemoji-server",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "lib"
   ],
