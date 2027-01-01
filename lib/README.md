@@ -167,3 +167,9 @@ src
     ├── react-native # React Native renderer (WIP)
     └── webcomponent # Web Component renderer (WIP)
 ```
+
+## License
+
+[MIT](LICENSE). The generated client in `src/client` includes lexicons from
+[bluesky-social/atproto](https://github.com/bluesky-social/atproto), Copyright
+(c) 2022-2026 Bluesky Social PBC, and Contributors, used under the MIT License.
