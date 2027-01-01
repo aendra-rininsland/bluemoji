@@ -139,6 +139,12 @@ pack` isn't a substitute either: it forwards to tsdown and ignores this
    `dist/`) and imported it — confirmed the exports are correct as an
    actual installed dependency, not just a local build artifact.
 
+   **Releasing now** (`.github/workflows/publish-lib.yml`): bump `lib/package.json`,
+   merge, then push tag `lib-v<version>` (or run the workflow manually with
+   `dry_run`). Uses npm trusted publishing (OIDC), so no npm token is stored; the
+   package's Trusted Publisher setting on npmjs.com must name this repo and
+   workflow file.
+
 5. **Backfill/monitoring hygiene** — checked 2026-07-08: memory 206 MB
    current / 219 MB max over the last hour (8 GB limit), disk 138 MB / 500 MB
    (28%), zero 5xx errors. Healthy; no `hatk reset` needed right now. Revisit

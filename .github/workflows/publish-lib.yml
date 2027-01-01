@@ -1,0 +1,67 @@
+# Publishes @aendra/bluemoji (the `lib` workspace) to npm using trusted
+# publishing (OIDC): no NPM_TOKEN secret is stored anywhere. npm must have this
+# repo + workflow filename registered as a trusted publisher for the package
+# (npmjs.com > @aendra/bluemoji > Settings > Trusted Publisher).
+#
+# Release: bump lib/package.json "version", merge, then push a tag that matches
+# it (e.g. `git tag lib-v5.2.0 && git push origin lib-v5.2.0`), or run this
+# workflow manually from the Actions tab (use dry_run first to rehearse).
+name: Publish @aendra/bluemoji
+
+on:
+  push:
+    tags: ["lib-v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and pack only; do not publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-lib
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for npm trusted publishing + provenance
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm >= 11.5.1.
+      - name: Check npm version
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11||(a===11&&(b<5||(b===5&&c<1)))) { console.error("npm >= 11.5.1 required"); process.exit(1) }' "$(npm --version)"
+
+      - run: npm ci
+
+      - name: Verify tag matches lib/package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "lib-v${v}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match lib/package.json version ${v}" >&2
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build -w lib
+
+      - name: Show tarball contents
+        run: npm pack -w lib --dry-run
+
+      - name: Publish
+        if: github.event_name == 'push' || inputs.dry_run == false
+        run: npm publish -w lib --access public --provenance
