@@ -151,8 +151,9 @@ Apps that do not support stickers just show the post's text.
 
 Open a post on moji.blue and react with any emoji in your collection. Counts are
 grouped per emoji, and you can remove your reaction. Reactions are records in your
-account, like likes. The **Trending** page (`/gallery`) shows the custom emoji reacted
-with by the most different people over the last day, week or month. A reaction bar
+account, like likes. Trending emoji (most different reactors over the last day, week or month) are
+available from the public `blue.moji.feed.getTrending` API; moji.blue's own
+`/gallery` page is currently visible to its admins only. A reaction bar
 with your emoji can only be _seen_ in apps that implement it; the post page on
 moji.blue always does.
 
@@ -737,13 +738,12 @@ feature type. The full snippet, and what it does not do, is in
 A worked implementation is
 [`app/lib/compose.ts`](app/lib/compose.ts) (`findEmoji`, `buildEmojiFacets`).
 
-> **Version note for the library's facet helper.** `BluemojiRichText.detectFacets()`
-> in `@aendra/bluemoji/facet` writes `formats_v1` facets (CID strings) and leaves an
-> alias that isn't one of the author's emoji as plain text. That fix is on `main` but
-> **not in the 5.1.0 npm release**, which writes the deprecated `formats_v0` shape and
-> produces a facet with no image CIDs for any emoji made today. On 5.1.0, build facets
-> yourself as above (or copy `buildEmojiFacets`), and either way do not rely on the
-> facet's formats: verify instead.
+> **Library facet helper.** From **5.2.0**, `BluemojiRichText.detectFacets()` in
+> `@aendra/bluemoji/facet` writes `formats_v1` facets (CID strings) and leaves an alias
+> that isn't one of the author's emoji as plain text. Versions before 5.2.0 write the
+> deprecated `formats_v0` shape, which carries no image CIDs for any emoji made today:
+> on those, build facets yourself as above (or copy `buildEmojiFacets`). Either way, do
+> not rely on the facet's formats: verify instead.
 
 To attach a sticker, write a post whose `embed` is a `blue.moji.embed.sticker` as
 shown [above](#bluemojiembedsticker-a-sticker-on-a-post): `record` is a strong ref to
@@ -959,20 +959,19 @@ is purged.
 npm install @aendra/bluemoji     # Node 24 or newer
 ```
 
-> **Release note.** The latest published version on npm is **5.1.0**. The `./verify`
-> and `./img-proxy` subpaths, and the fixes described here as "on `main`", are in this
-> repository but **not yet in a published release**. Until they are, install from
-> source (this repo is an npm workspace: `lib/`) or copy the module you need.
+> **Release note.** These notes describe **5.2.0**, which adds `./verify`,
+> `./img-proxy`, the React Native picker, the `detectFacets` fix and the MIT licence.
+> 5.1.0 and earlier lack all of those, so check your installed version.
 
-| Import                                                  | What it gives you                                                                                                                                                               | Published in 5.1.0?     |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `@aendra/bluemoji`                                      | Re-exports facet, render, alias helpers and (on `main`) verify.                                                                                                                 | yes, but without verify |
-| `@aendra/bluemoji/facet`                                | `BluemojiRichText` (extends `@atproto/api`'s `RichText`) and `detectFacets`. **`detectFacets` is fixed on `main` only; see the version note above.**                                                                     | yes                     |
-| `@aendra/bluemoji/render`                               | `render()`: draws a facet as `<img>` or `<canvas>`. **On `main` it draws what the facet claims (it does not verify).** A version that renders the verified record is in review. | yes                     |
-| `@aendra/bluemoji/verify`                               | `verifyEmojiClaim()`, see the [trust model](#the-trust-model-verify-dont-trust).                                                                                                | **no**                  |
-| `@aendra/bluemoji/img-proxy`                            | `createBlobProxy`, `checkBlobAuthorizer`, and the policy helpers. Web APIs only.                                                                                                | **no**                  |
-| `@aendra/bluemoji/components/webcomponent/picker`       | `<blue-moji-picker>`: search-as-you-type over `searchItems`, fires `moji-pick`.                                                                                                 | yes                     |
-| `@aendra/bluemoji/components/webcomponent/webcomponent` | `<blue-moji>`: single emoji display element.                                                                                                                                    | yes                     |
+| Import                                                  | What it gives you                                                                                                                                                     | Since               |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `@aendra/bluemoji`                                      | Re-exports facet, render, alias helpers and verify.                                                                                                                   | 5.0 (verify: 5.2.0) |
+| `@aendra/bluemoji/facet`                                | `BluemojiRichText` (extends `@atproto/api`'s `RichText`) and `detectFacets`. `detectFacets` writes `formats_v1` facets from 5.2.0.                                    | 5.0 (fix: 5.2.0)    |
+| `@aendra/bluemoji/render`                               | `render()`: draws a facet as `<img>` or `<canvas>`. **It draws what the facet claims (it does not verify).** A version that renders the verified record is in review. | 5.0                 |
+| `@aendra/bluemoji/verify`                               | `verifyEmojiClaim()`, see the [trust model](#the-trust-model-verify-dont-trust).                                                                                      | 5.2.0               |
+| `@aendra/bluemoji/img-proxy`                            | `createBlobProxy`, `checkBlobAuthorizer`, and the policy helpers. Web APIs only.                                                                                      | 5.2.0               |
+| `@aendra/bluemoji/components/webcomponent/picker`       | `<blue-moji-picker>`: search-as-you-type over `searchItems`, fires `moji-pick`.                                                                                       | 5.0                 |
+| `@aendra/bluemoji/components/webcomponent/webcomponent` | `<blue-moji>`: single emoji display element.                                                                                                                          | 5.0                 |
 
 - **`verifyEmojiClaim(claim, options)`** options: `index` (your own lookup),
   `appviews` (base URLs, tried in order; none by default), `direct` (fall back to the
@@ -980,12 +979,15 @@ npm install @aendra/bluemoji     # Node 24 or newer
   `plcUrl`, `timeoutMs` (default 8000), `allowInsecure` (local development only).
   Returns `{ item, via, appview?, moderated } | null`.
 - **Picker.** `<blue-moji-picker api-base="https://moji.blue" repo="did:plc:…">`. Omit
-  `repo` for network-wide search. On `main`, `api-base` defaults to moji.blue; a change
-  that makes it required (no default AppView) is in review and is a breaking change.
+  `repo` for network-wide search. `api-base` still defaults to moji.blue; a change that
+  makes it required (no default AppView) is in review and is a breaking change.
 - **Generated client.** All `blue.moji.*` types are generated from the lexicons into
   `lib/src/client/`; regenerate with `npm run codegen` in `lib/`.
-- **Components.** A web component (`<blue-moji>`) and a picker exist. React and React
-  Native renderers are work in progress.
+- **Components.** A web component (`<blue-moji>`), a web picker
+  (`<blue-moji-picker>`) and, from 5.2.0, a React Native picker
+  (`@aendra/bluemoji/components/react-native/picker`, shipped as TypeScript source, so
+  your bundler compiles it). `react-native` is an **optional** peer dependency. No
+  published entry point needs `lottie-react-native`. React renderers are work in progress.
 
 Repo layout: `facet/` (composition), `render/`, `verify/`, `img-proxy/`, `util/`
 (alias, PNG resize, an upload helper), `components/`, `client/` (generated), and
@@ -1243,9 +1245,8 @@ npx tsx path/to/file.test.ts          # tests are plain scripts, run one file at
 
 Tests live next to the code (`*.test.ts`) and run one file at a time with `npx tsx`.
 (The `test` script in `lib/` does not work: `tsx` is not a workspace dependency and
-only takes one file.) `lib/src/facet/BluemojiRichText.test.ts` is known to fail on
-`main` today (its fixture assigns a read-only `agent.session`); a fix for it and for the
-bug it hid is in review.
+only takes one file.) `lib/src/facet/BluemojiRichText.test.ts` uses a stub agent and
+needs no network.
 
 Before merging anything that touches `server/`, **boot it the way production does**
 (command [above](#deploying)), and repeat with fake `CLOUDFLARE_ZONE_ID` and
@@ -1267,6 +1268,17 @@ client's `scope` string in `hatk.config.ts`.
 - The **self-attestation** rule ([above](#the-trust-model-verify-dont-trust)) applies to
   new code too: re-derive emoji data from the verified item.
 - More of this, with the reasons, is in [`CLAUDE.md`](CLAUDE.md).
+
+## Releasing the library
+
+`@aendra/bluemoji` is published to npm by a GitHub Actions workflow
+([`publish-lib.yml`](.github/workflows/publish-lib.yml)) using npm trusted publishing
+(OIDC), so no npm token is stored. To release: bump `version` in `lib/package.json`,
+merge, then start the workflow (today by pushing a matching `lib-v<version>` tag, or
+manually with `dry_run` to rehearse). The workflow builds the package and only
+**stages** it: the release goes live when a maintainer approves it with 2FA on
+npmjs.com or with `npm stage approve`. A version with a hyphen (for example
+`5.3.0-rc.1`) is staged under the `next` tag and never becomes `latest`.
 
 ## Proposing changes
 
@@ -1316,15 +1328,12 @@ repository has an MIT `LICENSE`.
 **Known gaps:**
 
 - Blocks and mutes are not honoured anywhere yet.
-- The latest npm release (5.1.0) predates `./verify`, `./img-proxy` and the
-  `detectFacets` fix (it still writes `formats_v0` facets; see
-  [Building a client](#tier-3-compose-write-facets-and-stickers)).
 - Emoji disappear when their owner's account or record does, and posts that used them
   fall back to text. Copies are the only defence.
 - A moderator review workflow for reports is not built.
 - Some published lexicon descriptions have drifted from behaviour (see
   [Published lexicons](#published-lexicons)).
-- React and React Native components are unfinished.
+- React renderers are unfinished (the web components and the React Native picker exist).
 
 See [`ROADMAP.md`](ROADMAP.md) for the longer backlog (parts of it predate this
 summary).
@@ -1380,4 +1389,4 @@ This covers the code in this repository, not the emoji people publish with it.
 Those belong to their creators, who can state terms in each record's `license`
 field ([RFC 0006](rfcs/0006-license-and-source.md)).
 
-The repository is MIT licensed, but the **5.1.0 package on npm still declares ISC**; it will say MIT from the next release.
+The npm package is MIT licensed from 5.2.0; earlier releases declared ISC.
