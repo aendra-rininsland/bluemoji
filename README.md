@@ -1273,12 +1273,20 @@ client's `scope` string in `hatk.config.ts`.
 
 `@aendra/bluemoji` is published to npm by a GitHub Actions workflow
 ([`publish-lib.yml`](.github/workflows/publish-lib.yml)) using npm trusted publishing
-(OIDC), so no npm token is stored. To release: bump `version` in `lib/package.json`,
-merge, then start the workflow (today by pushing a matching `lib-v<version>` tag, or
-manually with `dry_run` to rehearse). The workflow builds the package and only
-**stages** it: the release goes live when a maintainer approves it with 2FA on
-npmjs.com or with `npm stage approve`. A version with a hyphen (for example
-`5.3.0-rc.1`) is staged under the `next` tag and never becomes `latest`.
+(OIDC), so no npm token is stored. Every npm version has a matching GitHub release.
+To release:
+
+1. Bump `version` in `lib/package.json` and merge.
+2. Publish a GitHub release whose tag is `lib-v<version>` (for example `lib-v5.2.0`,
+   targeting `main`), with the release notes. Tick **pre-release** exactly when the
+   version has a suffix such as `5.3.0-rc.0`. Drafts do nothing, and releases whose tag
+   doesn't start with `lib-v` are ignored.
+3. The workflow checks the tag and pre-release box against `lib/package.json`, builds the
+   package and only **stages** it. It goes live when a maintainer approves it with 2FA on
+   npmjs.com or with `npm stage approve`. A pre-release version is staged under the
+   `next` tag and never becomes `latest`.
+
+To rehearse, run the workflow manually from the Actions tab with `dry_run` on.
 
 ## Proposing changes
 
