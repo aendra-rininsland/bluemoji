@@ -355,8 +355,19 @@ link that instead of this file for adopters past the RENDERING.md stage.
   nothing. Purge-by-URL is all the free plan offers (no tags or prefixes), so it
   enumerates the spellings clients send (DID or handle, `:alias:` or bare, both
   parameter orders, encoded or raw colons). A client spelling a lookup oddly is
-  covered only by the Edge TTL, so keep that modest (an hour or less). Account
-  labels do not affect `getItem`, so label changes are not watched.
+  covered only by the Edge TTL, so keep that modest (an hour or less). Emoji
+  moderation labels (`bluemoji-takedown`, `bluemoji-adult`) change what `getItem`
+  returns, so `setup-cache-purge.ts` registers `onLabelAppended` (in `_labeler.ts`,
+  called by every `appendLabel`, so `/moderation`, `applyLabel` and any other
+  writer are covered, applying and lifting alike) and `purgeLabelChange` purges the
+  emoji's `getItem` URLs, plus its `/img` URLs for a takedown. A blob shared with
+  another live emoji of the account is purged too; the origin still serves it, so
+  it just refetches. Account labels are not listened to: the takedown watcher
+  handles those. What a purge cannot reach: copies in browsers (`/img` is
+  `immutable`, so a browser that already loaded an image keeps it), unusual URL
+  spellings of `getItem` (Edge TTL only), other CDNs or apps that fetched the
+  image, and anyone verifying against the owner's PDS instead of moji.blue (they
+  learn of the takedown only through the published label).
 - Prod health checks: `https://moji.blue/_health`,
   `/xrpc/blue.moji.packs.getPacks?uris=…`, `/oauth-client-metadata.json`
   (issuer must be moji.blue), `/img/{did}/{cid}` (expect `immutable` +

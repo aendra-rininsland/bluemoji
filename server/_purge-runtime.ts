@@ -1,6 +1,7 @@
 // Underscore prefix keeps this module out of the server/ scanner.
 import { rkeyToAlias } from "../app/lib/alias.ts";
-import { blobCidsFor } from "./_blob-lookup.ts";
+import { blobCidsFor, blobCidsIn } from "./_blob-lookup.ts";
+import { EFFECT_VALUES } from "./_label-effects.ts";
 import { CloudflarePurger, getItemUrls, imgUrls, purgeConfigFromEnv } from "./_cache-purge.ts";
 
 /** Shared by the on-commit hook and the takedown watcher. */
@@ -56,4 +57,48 @@ export async function purgeAccount(query: Query, did: string) {
 /** The alias for a record that no longer exists, from its AT-URI. */
 export function aliasFromUri(uri: string): string {
   return rkeyToAlias(uri.slice(uri.lastIndexOf("/") + 1));
+}
+
+const ITEM_URI = /^at:\/\/(did:[^/\s]+)\/blue\.moji\.collection\.item\/[^/\s]+$/;
+
+/**
+ * A moderation label on one emoji was applied or lifted: drop what the edge
+ * cached for it. Covers both directions (a lifted takedown must not leave a
+ * cached "not found"), every way of writing a label (they all pass through
+ * appendLabel), and the labels that change what getItem returns
+ * (`bluemoji-takedown`, `bluemoji-adult`). Account labels are left to the
+ * takedown watcher.
+ *
+ * The image URLs are purged only for a takedown. Another emoji of the same
+ * account may use the same blob; then the origin still serves it (see
+ * blobIsReferenced) and the edge simply refetches, so purging it is harmless.
+ */
+export async function purgeLabelChange(
+  query: Query,
+  label: { uri: string; val: string },
+  p: Pick<typeof purger, "enabled" | "enqueue"> = purger,
+  origin: string = publicOrigin(),
+) {
+  if (!p.enabled) return;
+  const m = ITEM_URI.exec(label.uri);
+  if (!m || !(EFFECT_VALUES as readonly string[]).includes(label.val)) return;
+  const did = m[1];
+
+  const rows = (await query(
+    `SELECT name, formats, sticker_formats FROM ${ITEM_TABLE} WHERE uri = $1`,
+    [label.uri],
+  )) as { name: string | null; formats: string | null; sticker_formats: string | null }[];
+  const row = rows[0];
+  const handle = await handleFor(query, did);
+  try {
+    p.enqueue(
+      getItemUrls(origin, handle ? [did, handle] : [did], row?.name ?? aliasFromUri(label.uri)),
+    );
+  } catch {
+    // An unparseable alias was never a valid lookup, so nothing can be cached for it.
+  }
+  if (label.val === "bluemoji-takedown" && row) {
+    for (const cid of blobCidsIn(row.formats, row.sticker_formats))
+      p.enqueue(imgUrls(origin, did, cid));
+  }
 }

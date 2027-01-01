@@ -38,6 +38,16 @@ export async function blobIsReferenced(query: Query, did: string, cid: string): 
   return packs.length > 0;
 }
 
+/** The blob CIDs named in stored rendition or icon JSON text (`$link` values). */
+export function blobCidsIn(...texts: (string | null | undefined)[]): string[] {
+  const out = new Set<string>();
+  for (const text of texts) {
+    if (!text) continue;
+    for (const m of text.matchAll(/"\$link"\s*:\s*"([a-z2-7]{10,120})"/gi)) out.add(m[1]);
+  }
+  return [...out];
+}
+
 /** Every blob CID an account's items and packs reference (renditions and icons). */
 export async function blobCidsFor(query: Query, did: string): Promise<string[]> {
   const items = (await query(
@@ -47,14 +57,8 @@ export async function blobCidsFor(query: Query, did: string): Promise<string[]> 
   const packs = (await query(`SELECT icon FROM "blue.moji.packs.pack" WHERE did = $1`, [did])) as {
     icon: string | null;
   }[];
-  const out = new Set<string>();
-  const texts = [
+  return blobCidsIn(
     ...items.flatMap((r) => [r.formats, r.sticker_formats]),
     ...packs.map((r) => r.icon),
-  ];
-  for (const text of texts) {
-    if (!text) continue;
-    for (const m of text.matchAll(/"\$link"\s*:\s*"([a-z2-7]{10,120})"/gi)) out.add(m[1]);
-  }
-  return [...out];
+  );
 }

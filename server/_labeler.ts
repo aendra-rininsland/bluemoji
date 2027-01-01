@@ -122,6 +122,27 @@ interface Row {
   origin: string;
 }
 
+/** Called after every label is stored (emoji and account, admin, sync and phone alike). */
+export type LabelListener = (label: {
+  uri: string;
+  val: string;
+  neg: boolean;
+}) => void | Promise<void>;
+// Kept on globalThis so a second copy of this module (hatk loads handlers and
+// setup scripts separately) still shares one list.
+const LISTENERS_KEY = Symbol.for("bluemoji.labelListeners");
+const listeners: LabelListener[] = ((globalThis as Record<symbol, unknown>)[LISTENERS_KEY] ??=
+  []) as LabelListener[];
+
+/**
+ * Be told of each label written. The cache purger uses this so that no way of
+ * changing a label can forget to purge. A listener's failure never fails the
+ * moderation action that triggered it.
+ */
+export function onLabelAppended(fn: LabelListener) {
+  listeners.push(fn);
+}
+
 /**
  * Sign and append a label. Labels are immutable; lifting one means appending
  * the same (uri, val) with `neg: true`. `origin` is "sync" for labels derived
@@ -173,6 +194,13 @@ export async function appendLabel(
       input.reason ?? null,
     ],
   );
+  for (const fn of listeners) {
+    try {
+      await fn({ uri: label.uri, val: label.val, neg: label.neg === true });
+    } catch (e) {
+      console.error("[labeler] label listener failed:", e instanceof Error ? e.message : "error");
+    }
+  }
   return label;
 }
 
