@@ -7,6 +7,11 @@
   ],
   "license": "MIT",
   "author": "Ændra Rininsland",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aendra-rininsland/bluemoji.git",
+    "directory": "lib"
+  },
   "files": [
     "dist",
     "src"
@@ -53,25 +58,33 @@
     "codegen": "lex gen-api ./src/client  ../lexicons/app/bsky/*/* ../lexicons/com/atproto/*/* ../lexicons/blue/moji/*/*"
   },
   "dependencies": {
-    "@atproto/api": "^0.19.11",
+    "@atproto/api": "^0.19.19",
     "@atproto/lexicon": "^0.6.2",
-    "@dotlottie/dotlottie-js": "^1.6.3",
-    "@lottiefiles/dotlottie-react": "^0.19.0",
+    "@dotlottie/dotlottie-js": "^1.10.0",
+    "@lottiefiles/dotlottie-react": "^0.19.16",
     "@lottiefiles/dotlottie-web": "^0.71.0",
-    "lottie-react-native": "^7.3.6",
     "multiformats": "^9.9.0",
     "upng-js": "^2.1.0"
   },
   "devDependencies": {
     "@atproto/lex-cli": "^0.9.9",
-    "@swc/cli": "^0.8.1",
-    "@swc/core": "^1.15.30",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.32",
     "swc": "^1.0.11",
     "vite": "^8.0.9",
-    "vite-plugin-dts": "^5.0.3"
+    "vite-plugin-dts": "^5.1.2"
   },
   "peerDependencies": {
+    "lottie-react-native": ">=7.3.6",
     "react-native": "^0.74.4"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "lottie-react-native": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=24"
