@@ -11,6 +11,22 @@ you're wanting to implement Bluemoji for your AppView.
 $ npm install @aendra/bluemoji
 ```
 
+### React Native
+
+`react-native` and `lottie-react-native` are optional peer dependencies, so npm
+does not install them for you. Web, Node and Worker consumers never need them.
+If you use the React Native components (`src/components/react-native`), install
+both alongside the library:
+
+```
+$ npm install @aendra/bluemoji react-native lottie-react-native
+```
+
+Supported versions are `react-native@^0.74.4` and `lottie-react-native@>=7.3.6`.
+Note that `lottie-react-native` 7.5 and later require React 19.2 or newer. Before
+5.2.0, `lottie-react-native` was a regular dependency, so upgrading React Native
+apps must add it explicitly.
+
 ## Usage
 
 There are two things you'll need to do with this to make it work:

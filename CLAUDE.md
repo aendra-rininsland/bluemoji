@@ -151,8 +151,8 @@ link that instead of this file for adopters past the RENDERING.md stage.
 5. After editing lexicons: `./node_modules/.bin/hatk generate types`, and
    hatk auto-migrates SQLite columns on next boot. For the npm lib:
    `cd lib && ../node_modules/.bin/lex gen-api ./src/client
-../lexicons/app/bsky/*/* ../lexicons/com/atproto/*/*
-../lexicons/blue/moji/*/* --yes`.
+   ../lexicons/app/bsky/*/* ../lexicons/com/atproto/*/*
+   ../lexicons/blue/moji/*/* --yes`.
 6. XRPC handler param/ctx surface: see `@hatk/hatk/dist/xrpc.d.ts`
    (`XrpcContext`) — includes `packCursor`/`unpackCursor` for keyset
    pagination, `blobUrl`, `search`, `exists`, PDS-proxied record writes.
@@ -162,8 +162,8 @@ link that instead of this file for adopters past the RENDERING.md stage.
    undici error) unless `ORIGIN` and `PORT` env vars are set when starting
    hatk — SvelteKit's server-side `fetch` needs an explicit origin to
    self-resolve in this setup, and hatk doesn't infer one. `.claude/
-launch.json`'s "hatk" config wraps the start command in `env ORIGIN=http://
-localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
+   launch.json`'s "hatk" config wraps the start command in `env ORIGIN=http://
+   localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
    outside that (bare terminal, a different script) needs the same env vars
    or every page using this pattern (packs, gallery) will silently 500 on
    its data load and render an empty/default state. Confirmed this is
@@ -258,13 +258,17 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
     animation either, so keep each format on its own path.
 
 14. **hatk is pinned to an exact version, and bumping it can collide with
-    sharp.** `package.json` has `"@hatk/hatk": "0.0.1-alpha.85"` with no caret:
-    a caret range on a prerelease floats to the newest alpha on any lockfile
-    regeneration, and from alpha.100 hatk declares an optional peer
-    `sharp@^0.35.4`, which conflicts with our direct `sharp@^0.34.5` (used for
-    animated WebP, gotcha #13) and makes `npm install` fail with ERESOLVE. To
-    move hatk past alpha.99, bump `sharp` to a matching version in the same
-    change and re-run the animated WebP test (`server/_transcode-webp.test.ts`).
+    sharp.** `package.json` pins `@hatk/hatk` (currently `0.0.1-alpha.112`) with
+    no caret: a caret range on a prerelease floats to the newest alpha on any
+    lockfile regeneration. From alpha.100 hatk declares an optional peer
+    `sharp@^0.35.4`, so `sharp` must stay on `^0.35` (used for animated WebP,
+    gotcha #13; re-run `server/_transcode-webp.test.ts` after any bump).
+    alpha.113 and later cannot be installed: they depend on a `workspace:*`
+    package (`npm install` fails with EUNSUPPORTEDPROTOCOL), and alpha.115 also
+    moves to `@atproto/*` "spaces" prereleases. Recheck before bumping. Since
+    alpha.100 hatk's generated client sends array params as repeated keys, but
+    the server-side dispatch in gotcha #8 is unverified, so keep the comma
+    workaround.
 
 ## Verification workflow
 
@@ -288,7 +292,7 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
 - **Before merging anything that touches `server/` or what it imports, boot it
   the way production does** (this catches gotcha #12, which `hatk start` hides):
   `NODE_ENV=production RAILWAY_PUBLIC_DOMAIN=moji.blue timeout 25 node
---experimental-strip-types node_modules/@hatk/hatk/dist/main.js hatk.config.ts`
+  --experimental-strip-types node_modules/@hatk/hatk/dist/main.js hatk.config.ts`
   (needs a writable `/data`), and expect `hatk running:`. Repeat with fake
   `CLOUDFLARE_ZONE_ID` / `CLOUDFLARE_API_TOKEN` set, since the cache purger only
   loads when they are. Run `npx tsx server/_strip-types.test.ts` too.
@@ -305,7 +309,7 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
   Status: `railway status`; logs: `railway logs` / `railway logs --build`.
 - Env: `RAILWAY_PUBLIC_DOMAIN=moji.blue` (overrides the injected var; OAuth
   issuer + client metadata derive from it), `NODE_OPTIONS=--max-old-space-
-size=4096` (backfill CAR imports spike; V8's default 2GB cap crashed prod).
+  size=4096` (backfill CAR imports spike; V8's default 2GB cap crashed prod).
 - moji.blue DNS is on Cloudflare, proxied, SSL mode **Full** (Flexible
   causes an infinite 301 loop with Railway). Cache Rules: `/img/*` (done, see
   ROADMAP Phase 2) and `blue.moji.collection.getItem` (Edge TTL override, since
@@ -339,87 +343,39 @@ size=4096` (backfill CAR imports spike; V8's default 2GB cap crashed prod).
 
 # Using Vite+, the Unified Toolchain for the Web
 
-This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, but it invokes Vite through `vp dev` and `vp build`.
+This project is using Vite+, a unified toolchain built on top of Vite, Rolldown, Vitest, tsdown, Oxlint, Oxfmt, and Vite Task. Vite+ wraps runtime management, package management, and frontend tooling in a single global CLI called `vp`. Vite+ is distinct from Vite, and it invokes Vite through `vp dev` and `vp build`. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
 
-## Vite+ Workflow
+Docs are local at `node_modules/vite-plus/docs` or online at https://viteplus.dev/guide/.
 
-`vp` is a global binary that handles the full development lifecycle. Run `vp help` to print a list of commands and `vp <command> --help` for information about a specific command.
+## Built-in Commands vs Scripts
 
-### Start
+`vp <name>` runs a built-in command. `vp run <name>` runs a `package.json` script or a `vite.config.ts` task. Scripts cannot overwrite built-ins, so `vp dev` and `vp run dev` may do different things. Check `package.json` and `vite.config.ts` first, and run `vp run <name>` when the project defines a script or task with that name.
 
-- create - Create a new project from a template
-- migrate - Migrate an existing project to Vite+
-- config - Configure hooks and agent integration
-- staged - Run linters on staged files
-- install (`i`) - Install dependencies
-- env - Manage Node.js versions
+## Imports
 
-### Develop
+Import `defineConfig` from `vite-plus` in `vite.config.ts`. Import test APIs (`describe`, `it`/`test`, `expect`, `vi`, hooks) from `vite-plus/test`, not from `vitest` or `@jest/globals`. A single `vite-plus` install provides them; `vp test` resolves its bundled Vitest 5 even if `vitest` is not in `package.json`, so run `tsc` and `vp lint` to catch leftover `vitest` imports that npm hoisting masks.
 
-- dev - Run the development server
-- check - Run format, lint, and TypeScript type checks
-- lint - Lint code
-- fmt - Format code
-- test - Run tests
+- Keep test configuration in the `test` block of `vite.config.ts` and remove `vitest.config.*` — Vitest loads `vitest.config.*` before `vite.config.ts` and ignores `test` settings in `vite.config.ts` while it exists.
+- Custom matchers (`expect.extend`): declare methods directly on `interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown>` inside `declare module 'vite-plus/test'` with `import 'vite-plus/test'`. Keeping `declare module 'vitest'` requires a direct `vitest` dependency pinned to Vite+'s exact bundled version. Return `R` for synchronous matchers and `Promise<void>` for asynchronous matchers. Avoid legacy `Assertion<T>` declarations that return the received type, `unknown` or `any`. Keep generic defaults identical or `tsc` reports `TS2428`.
+- Register jest-dom matchers with `import '@testing-library/jest-dom/vitest'` in a file listed in `test.setupFiles` or in each test file that uses them. The root entry targets Jest. For type checking, include the TypeScript setup file in `tsconfig.json` or add `@testing-library/jest-dom/vitest` to `compilerOptions.types`. The `types` entry loads declarations only. With jest-dom `<8` or `TS2428`/`TS2320` in `node_modules` `.d.ts` files, set `skipLibCheck: true` and verify matcher types in `.ts` files with `@ts-expect-error` probes. For global test types without a direct `vitest` dependency, use `"vite-plus/test/globals"` in `tsconfig.json` `types` instead of `"vitest/globals"`.
+- Migrating from Jest? Follow `node_modules/vite-plus/docs/guide/migrate-jest.md`: `vp migrate` does not convert Jest tests or config. Move `jest.config.*` into `test` in `vite.config.ts` (merge `setupFiles` + `setupFilesAfterEnv` into `test.setupFiles`), convert `jest.*` to `vi` from `vite-plus/test`, rewrite `moduleNameMapper` aliases/extension regexes (anchor with `^.*` and absolute paths), remove `'jest'` from `tsconfig` `types`, and uninstall `jest`, `ts-jest`/`babel-jest`, `@types/jest`, and `jest-environment-*`.
 
-### Execute
+## Running Scripts
 
-- run - Run monorepo tasks
-- exec - Execute a command from local `node_modules/.bin`
-- dlx - Execute a package binary without installing it as a dependency
-- cache - Manage the task cache
+Run TypeScript and JavaScript files with `vpx <file>`, for example `vpx ./scripts/seed.ts --dry-run`. It handles enums, decorators, JSX, and tsconfig `paths`, so do not add `tsx` or `ts-node` to run scripts. `vpx --watch <file>` reruns the file when a file it uses changes, in place of `tsx watch`. `vp node <file>` runs plain Node.js.
 
-### Build
+## Tool Versions
 
-- build - Build for production
-- pack - Build libraries
-- preview - Preview production build
+Run `vp toolchain` to show versions and relationships in the active Vite+
+release. Add a tool name to select part of the graph. For example, run
+`vp toolchain vite`. Use `--global` to ignore the local `vite-plus` package. Use
+`vp why <package>` to show the package-manager dependency graph.
 
-### Manage Dependencies
-
-Vite+ automatically detects and wraps the underlying package manager such as pnpm, npm, or Yarn through the `packageManager` field in `package.json` or package manager-specific lockfiles.
-
-- add - Add packages to dependencies
-- remove (`rm`, `un`, `uninstall`) - Remove packages from dependencies
-- update (`up`) - Update packages to latest versions
-- dedupe - Deduplicate dependencies
-- outdated - Check for outdated packages
-- list (`ls`) - List installed packages
-- why (`explain`) - Show why a package is installed
-- info (`view`, `show`) - View package information from the registry
-- link (`ln`) / unlink - Manage local package links
-- pm - Forward a command to the package manager
-
-### Maintain
-
-- upgrade - Update `vp` itself to the latest version
-
-These commands map to their corresponding tools. For example, `vp dev --port 3000` runs Vite's dev server and works the same as Vite. `vp test` runs JavaScript tests through the bundled Vitest. The version of all tools can be checked using `vp --version`. This is useful when researching documentation, features, and bugs.
-
-## Common Pitfalls
-
-- **Using the package manager directly:** Do not use pnpm, npm, or Yarn directly. Vite+ can handle all package manager operations.
-- **Always use Vite commands to run tools:** Don't attempt to run `vp vitest` or `vp oxlint`. They do not exist. Use `vp test` and `vp lint` instead.
-- **Running scripts:** Vite+ built-in commands (`vp dev`, `vp build`, `vp test`, etc.) always run the Vite+ built-in tool, not any `package.json` script of the same name. To run a custom script that shares a name with a built-in command, use `vp run <script>`. For example, if you have a custom `dev` script that runs multiple services concurrently, run it with `vp run dev`, not `vp dev` (which always starts Vite's dev server).
-- **Do not install Vitest, Oxlint, Oxfmt, or tsdown directly:** Vite+ wraps these tools. They must not be installed directly. You cannot upgrade these tools by installing their latest versions. Always use Vite+ commands.
-- **Use Vite+ wrappers for one-off binaries:** Use `vp dlx` instead of package-manager-specific `dlx`/`npx` commands.
-- **Import JavaScript modules from `vite-plus`:** Instead of importing from `vite` or `vitest`, all modules should be imported from the project's `vite-plus` dependency. For example, `import { defineConfig } from 'vite-plus';` or `import { expect, test, vi } from 'vite-plus/test';`. You must not install `vitest` to import test utilities.
-- **Type-Aware Linting:** There is no need to install `oxlint-tsgolint`, `vp lint --type-aware` works out of the box.
-
-## CI Integration
-
-For GitHub Actions, consider using [`voidzero-dev/setup-vp`](https://github.com/voidzero-dev/setup-vp) to replace separate `actions/setup-node`, package-manager setup, cache, and install steps with a single action.
-
-```yaml
-- uses: voidzero-dev/setup-vp@v1
-  with:
-    cache: true
-- run: vp check
-- run: vp test
-```
-
-## Review Checklist for Agents
+## Review Checklist
 
 - [ ] Run `vp install` after pulling remote changes and before getting started.
-- [ ] Run `vp check` and `vp test` to validate changes.
+- [ ] Run `vp check` and `vp test` to format, lint, type check and test changes.
+- [ ] Check if there are `vite.config.ts` tasks or `package.json` scripts necessary for validation, run via `vp run <script>`.
+- [ ] If setup, runtime, or package-manager behavior looks wrong, run `vp env doctor` and include its output when asking for help.
+
 <!--VITE PLUS END-->
