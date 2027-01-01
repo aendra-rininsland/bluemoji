@@ -45,9 +45,11 @@
       <a href="/packs" style="padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 4px; text-decoration: none; color: var(--text);">
         My packs
       </a>
-      <a href="/gallery" style="padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 4px; text-decoration: none; color: var(--text);">
-        Trending
-      </a>
+      {#if data.viewerIsAdmin}
+        <a href="/gallery" style="padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 4px; text-decoration: none; color: var(--text);">
+          Trending
+        </a>
+      {/if}
       <a href="/compose" style="padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 4px; text-decoration: none; color: var(--text);">
         New post
       </a>
@@ -71,8 +73,5 @@
     {#if error}
       <p style="color: var(--danger);">{error}</p>
     {/if}
-    <p style="margin-top: 1rem;">
-      <a href="/gallery" style="color: var(--text);">See what's trending →</a>
-    </p>
   {/if}
 </main>

@@ -1,4 +1,7 @@
+import { error } from "@sveltejs/kit";
+import { parseViewer } from "$hatk/client";
 import { bestImgUrl } from "$lib/pds";
+import { isAdmin } from "../../../server/_admin.ts";
 import type { PageServerLoad } from "./$types";
 
 interface EmojiRef {
@@ -15,7 +18,12 @@ interface TrendingGroup {
   count: number;
 }
 
-export const load: PageServerLoad = async ({ fetch, url }) => {
+export const load: PageServerLoad = async ({ cookies, fetch, url }) => {
+  // Uncurated live data, so admins only. Everyone else gets a 404 rather than
+  // a 403: there's nothing here for them to sign in for.
+  const viewer = await parseViewer(cookies);
+  if (!isAdmin(viewer?.did)) error(404, "Not Found");
+
   const period = url.searchParams.get("period") ?? "week";
   const res = await fetch(
     `/xrpc/blue.moji.feed.getTrending?period=${encodeURIComponent(period)}&limit=48`,
