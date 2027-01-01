@@ -56,7 +56,6 @@
     "@dotlottie/dotlottie-js": "^1.10.0",
     "@lottiefiles/dotlottie-react": "^0.19.16",
     "@lottiefiles/dotlottie-web": "^0.71.0",
-    "lottie-react-native": "^7.3.6",
     "multiformats": "^9.9.0",
     "upng-js": "^2.1.0"
   },
@@ -69,10 +68,14 @@
     "vite-plugin-dts": "^5.1.2"
   },
   "peerDependencies": {
+    "lottie-react-native": ">=7.3.6",
     "react-native": "^0.74.4"
   },
   "peerDependenciesMeta": {
     "react-native": {
+      "optional": true
+    },
+    "lottie-react-native": {
       "optional": true
     }
   },
