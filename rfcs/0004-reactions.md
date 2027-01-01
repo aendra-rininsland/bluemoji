@@ -54,6 +54,30 @@ onto any post view — making it a lower-friction adoption path than facets.
   name but is a different type. Clients build an image URL from the DID in
   `emoji.uri` plus the CID, and infer the type from the slot name. The reference
   AppView did return the blob form until this was fixed (issue #30).
+- **Amendment (2026-12): a lean reference for shared reaction records.**
+  `blue.moji.feed.reaction#customEmoji` has a required `uri` (the item), an
+  optional `cid`, and a required `name` (fallback text). It is meant as a member
+  of another lexicon's open union of reaction values, first
+  `community.lexicon.interaction.reaction`, so a Bluemoji can be used in a shared
+  reaction record. It carries **no rendering data**: `formats`, `alt` and
+  `adultOnly` are absent. A reaction's own copy of them is self-attested (RFC
+  0001), goes stale when an emoji is replaced, and would make every AppView store
+  an emoji per reaction. Rules for consumers:
+  - Resolve the emoji (`blue.moji.collection.getItem`, or the owner's repo) and
+    show its **current** verified record.
+  - MUST NOT require `cid` to match the current record. Editing an emoji changes
+    its CID, and old reactions would otherwise disappear. The CID is informational.
+  - If the emoji cannot be resolved (deleted, taken down, unreachable), show
+    `name` as text.
+  - Group and dedup by emoji URI, as below. A copy is a different item and counts
+    separately.
+  - `blue.moji.feed.reaction` and `emojiRef` are unchanged and remain valid; an
+    AppView MAY read both kinds of record.
+
+  Whether the moji.blue AppView should index the shared collection is a separate
+  decision: a shared collection carries every Unicode reaction on the network, and
+  firehose filtering is by collection, not by value (CLAUDE.md gotcha #1).
+
 - **Dedup rule:** AppViews ignore duplicate (actor, subject, emoji URI)
   triples, mirroring the packitem rule.
 - **Query** `blue.moji.feed.getReactions(uri)` returns aggregated
@@ -96,6 +120,9 @@ afternoon. `@aendra/bluemoji` ships generated types.
 
 # Unresolved questions
 
+- Should the moji.blue AppView index `community.lexicon.interaction.reaction`, given
+  the volume of Unicode reactions it would also receive, or only read reactions an
+  app points it at?
 - Should `getReactions` support multiple subjects (batch) for timeline views?
 - Should there be a notification lexicon for "X reacted to your post", or is
   that an AppView/push concern?

@@ -126,6 +126,9 @@ link that instead of this file for adopters past the RENDERING.md stage.
   `ctx.getRecords` — see `server/get-item.ts`, `server/get-reactions.ts`'s
   `verifiedEmojiRef`, and the post-page loader's `verifyEmoji`/`verifyClaims`.
   Never render an image or a content-warning decision from the claim itself.
+  `blue.moji.feed.reaction#customEmoji` (a reference for use in other lexicons'
+  reaction records) deliberately carries no formats, alt or adult flag, for the
+  same reason.
 - **NSID casing**: record types are lowercase-no-separator compound words
   (`pack`, `packitem`, `item`, `reaction` — matching Bluesky's own
   `postgate`/`threadgate`/`listitem`); queries and procedures are camelCase

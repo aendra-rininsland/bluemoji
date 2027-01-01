@@ -55,16 +55,17 @@ stripped — see §0.3.
 
 ### 0.2 Lexicon map
 
-| NSID                                                              | What it is                                                                                                                                                              | Self-attested where it's embedded elsewhere?                             |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `blue.moji.collection.item`                                       | The emoji/sticker record itself: `formats` (128px, for inline), optional `stickerFormats` (512px, presence = sticker-capable), `adultOnly`, `labels`, optional `copyOf` | N/A — this **is** the trust anchor                                       |
-| `blue.moji.richtext.facet`                                        | A feature on `app.bsky.richtext.facet`, alongside `#mention`/`#link`                                                                                                    | Yes — verify against `collection.item`                                   |
-| `blue.moji.embed.sticker`                                         | A full-size sticker post embed, styled like `app.bsky.embed.external`                                                                                                   | Yes — verify against `collection.item`                                   |
-| `blue.moji.feed.reaction`                                         | A reaction record: `subject` (the post at-uri) + `emojiRef` (self-attested pointer to the emoji used)                                                                   | Yes — verify `emojiRef` against `collection.item`                        |
-| `blue.moji.packs.pack` / `packitem`                               | A named, curated, shareable collection of emoji-record references                                                                                                       | `packitem.subject` is an at-uri, not a claim — resolve it the normal way |
-| `blue.moji.collection.getItem` / `listCollection` / `searchItems` | AppView read queries over indexed items                                                                                                                                 | —                                                                        |
-| `blue.moji.packs.getPack` / `getActorPacks` / `getPacks`          | AppView read queries over indexed packs                                                                                                                                 | —                                                                        |
-| `blue.moji.feed.getReactions` / `getReactionCounts`               | AppView read queries that return **pre-verified** reaction data                                                                                                         | —                                                                        |
+| NSID                                                              | What it is                                                                                                                                                               | Self-attested where it's embedded elsewhere?                                    |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `blue.moji.collection.item`                                       | The emoji/sticker record itself: `formats` (128px, for inline), optional `stickerFormats` (512px, presence = sticker-capable), `adultOnly`, `labels`, optional `copyOf`  | N/A — this **is** the trust anchor                                              |
+| `blue.moji.richtext.facet`                                        | A feature on `app.bsky.richtext.facet`, alongside `#mention`/`#link`                                                                                                     | Yes — verify against `collection.item`                                          |
+| `blue.moji.embed.sticker`                                         | A full-size sticker post embed, styled like `app.bsky.embed.external`                                                                                                    | Yes — verify against `collection.item`                                          |
+| `blue.moji.feed.reaction`                                         | A reaction record: `subject` (the post at-uri) + `emojiRef` (self-attested pointer to the emoji used)                                                                    | Yes — verify `emojiRef` against `collection.item`                               |
+| `blue.moji.feed.reaction#customEmoji`                             | A reference-only emoji value (`uri`, optional `cid`, fallback `name`) for use inside another lexicon's reaction record, such as `community.lexicon.interaction.reaction` | Yes — resolve through `collection.getItem`; never draw from the reaction itself |
+| `blue.moji.packs.pack` / `packitem`                               | A named, curated, shareable collection of emoji-record references                                                                                                        | `packitem.subject` is an at-uri, not a claim — resolve it the normal way        |
+| `blue.moji.collection.getItem` / `listCollection` / `searchItems` | AppView read queries over indexed items                                                                                                                                  | —                                                                               |
+| `blue.moji.packs.getPack` / `getActorPacks` / `getPacks`          | AppView read queries over indexed packs                                                                                                                                  | —                                                                               |
+| `blue.moji.feed.getReactions` / `getReactionCounts`               | AppView read queries that return **pre-verified** reaction data                                                                                                          | —                                                                               |
 
 If you're running your own AppView (Track B, §3.5), you produce the last
 three rows yourself; if you're pointing at an existing one (moji.blue, or
@@ -371,6 +372,10 @@ Before shipping any of the above, confirm:
       `getReactions`/`getReactionCounts`, this is already done for you —
       confirm the AppView you're pointing at actually does this rather than
       passing through raw claims).
+- [ ] A Bluemoji used as a value in another lexicon's reaction record
+      (`blue.moji.feed.reaction#customEmoji`) is resolved to the _current_
+      verified emoji, without requiring its optional `cid` to match, and falls
+      back to its `name` text if it can't be resolved.
 - [ ] You have a cache in front of the verification lookup — every facet on
       every post doing a live network round-trip per render is a real
       performance problem at Bluesky's scale. If you're running your own
