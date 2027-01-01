@@ -76,7 +76,7 @@
   },
   "peerDependencies": {
     "lottie-react-native": ">=7.3.6",
-    "react-native": "^0.74.4"
+    "react-native": ">=0.74.4"
   },
   "peerDependenciesMeta": {
     "react-native": {
