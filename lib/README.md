@@ -13,26 +13,31 @@ $ npm install @aendra/bluemoji
 
 ### React Native
 
-`react-native` and `lottie-react-native` are optional peer dependencies, so npm
-does not install them for you. Web, Node and Worker consumers never need them.
-If you use the React Native components (`src/components/react-native`), install
-both alongside the library, with React 19.2 or newer:
+`react-native` is an optional peer dependency (`>=0.74.4`), so npm does not
+install it for you. Web, Node and Worker consumers never need it. The only React
+Native entry point the package exports is the emoji picker
+(`@aendra/bluemoji/components/react-native/picker`), which uses React Native
+primitives only. Install the library alongside your app's own `react-native`:
 
 ```
-$ npm install @aendra/bluemoji react-native lottie-react-native
+$ npm install @aendra/bluemoji
 ```
 
-The peer ranges are `react-native@>=0.74.4` and `lottie-react-native@>=7.3.6`.
+`lottie-react-native` (`>=7.3.6`) is also an optional peer, but nothing you can
+import from the package uses it: it is needed only by
+`src/components/react-native/RichTextBluemoji.tsx`, which is not in the
+`exports` map. Install it only if you import that file directly from `src`.
 `lottie-react-native` 7.4 and later needs `react-native@>=0.84` and
 `react@>=19.2`. On an older React Native (0.74 to 0.83), pin the last
-compatible version instead:
+compatible version:
 
 ```
-$ npm install @aendra/bluemoji react-native lottie-react-native@7.3.6
+$ npm install lottie-react-native@7.3.6
 ```
 
-Before 5.2.0, `lottie-react-native` was a regular dependency, so upgrading React
-Native apps must add it explicitly.
+Before 5.2.0, `lottie-react-native` was a regular dependency. Upgrading apps
+that import `RichTextBluemoji` from `src` must now add it themselves; apps that
+only use the picker need no change.
 
 ## Usage
 
