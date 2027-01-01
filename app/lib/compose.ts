@@ -2,6 +2,7 @@
 // blue.moji.richtext.facet entries that make them render inline, and drive
 // :autocomplete:. Pure functions so they can be unit-tested.
 import { normalizeAlias } from "./alias.ts";
+import { INLINE_SLOTS } from "./item-kind.ts";
 
 /** An emoji from the viewer's own collection that can be used inline. */
 export interface ComposeEmoji {
@@ -21,7 +22,7 @@ export interface ComposeEmoji {
 // Skips pure-number "aliases" so clock times like 12:30:45 aren't emoji.
 const EMOJI_TOKEN = /:(?!\d+:)([^\s:]{1,64}):/gu;
 
-export const INLINE_FORMAT_KEYS = ["png_128", "webp_128", "gif_128", "apng_128", "lottie"] as const;
+export const INLINE_FORMAT_KEYS = INLINE_SLOTS;
 
 /** Lookup table from canonical alias to emoji. */
 export function emojiByAlias(emoji: ComposeEmoji[]): Map<string, ComposeEmoji> {
@@ -128,11 +129,18 @@ export function autocompleteToken(
   return { start: caret - m[2].length - 1, query: m[2] };
 }
 
+/** True if the emoji has a rendition that can be drawn inline. */
+export function hasInline(e: ComposeEmoji): boolean {
+  return INLINE_FORMAT_KEYS.some((key) => e.formatCids[key]);
+}
+
 /** Emoji whose alias matches `query`: prefix matches first, then substring. */
 export function suggest(emoji: ComposeEmoji[], query: string, limit = 8): ComposeEmoji[] {
   const q = query.toLowerCase();
   const scored: [number, ComposeEmoji][] = [];
   for (const e of emoji) {
+    // A sticker-only item has nothing to draw inline (RFC 0003 amendment)
+    if (!hasInline(e)) continue;
     const alias = e.name.replace(/^:|:$/g, "").toLowerCase();
     const idx = alias.indexOf(q);
     if (idx !== -1) scored.push([idx === 0 ? 0 : 1, e]);

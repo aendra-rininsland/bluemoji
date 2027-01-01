@@ -1,7 +1,8 @@
 import { defineQuery } from "$hatk";
 import { takendownItemUris } from "./_label-effects.ts";
 import { isAdmin } from "./_admin.ts";
-import { itemView, normalizeFormats, packViewBasic, type PackRow } from "./_pack-views.ts";
+import { itemView, packViewBasic, type PackRow } from "./_pack-views.ts";
+import { hasStickerRendition } from "../app/lib/item-kind.ts";
 
 interface FeaturedRow {
   uri: string;
@@ -64,8 +65,7 @@ export default defineQuery("blue.moji.featured.getFeatured", async (ctx) => {
       ];
     }),
   );
-  const isSticker = (v: { stickerFormats?: unknown }) =>
-    Object.keys(normalizeFormats(v.stickerFormats) ?? {}).length > 0;
+  const isSticker = (v: { stickerFormats?: unknown }) => hasStickerRendition(v.stickerFormats);
 
   let packs: ReturnType<typeof packViewBasic>[] = [];
   if (packUris.length) {

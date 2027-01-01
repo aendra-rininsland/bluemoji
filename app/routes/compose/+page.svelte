@@ -8,6 +8,7 @@
     buildEmojiFacets,
     emojiByAlias,
     findEmoji,
+    hasInline,
     previewParts,
     suggest,
   } from "$lib/compose";
@@ -31,7 +32,9 @@
   let activeIdx = $state(0);
   let dismissedAt = $state<number | null>(null);
 
-  const byAlias = $derived(emojiByAlias(data.emoji));
+  // Sticker-only items can be attached but not typed inline
+  const inlineEmoji = $derived(data.emoji.filter(hasInline));
+  const byAlias = $derived(emojiByAlias(inlineEmoji));
   const matches = $derived(findEmoji(text.trim(), byAlias));
   const parts = $derived(previewParts(text.trim(), matches));
   const stickers = $derived(data.emoji.filter((e) => e.sticker));
@@ -41,12 +44,12 @@
 
   const token = $derived(autocompleteToken(text, caret));
   const suggestions = $derived(
-    token && token.start !== dismissedAt ? suggest(data.emoji, token.query) : [],
+    token && token.start !== dismissedAt ? suggest(inlineEmoji, token.query) : [],
   );
   const pickerEmoji = $derived(
     pickerQuery.trim()
-      ? suggest(data.emoji, pickerQuery.trim().replace(/^:|:$/g, ""), 60)
-      : data.emoji,
+      ? suggest(inlineEmoji, pickerQuery.trim().replace(/^:|:$/g, ""), 60)
+      : inlineEmoji,
   );
 
   function syncCaret() {
@@ -176,7 +179,7 @@
       onclick={syncCaret}
       onfocus={syncCaret}
       placeholder={
-        data.emoji.length ? "What's on your mind? Type : to add an emoji" : "What's on your mind?"
+        inlineEmoji.length ? "What's on your mind? Type : to add an emoji" : "What's on your mind?"
       }
       rows="4"
       aria-label="Post text"
@@ -224,7 +227,7 @@
       type="button"
       onclick={() => (showPicker = !showPicker)}
       aria-expanded={showPicker}
-      disabled={!data.emoji.length}
+      disabled={!inlineEmoji.length}
       style="padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 4px; background: none; color: var(--text); cursor: pointer;"
     >
       ☺ Emoji
@@ -237,7 +240,7 @@
     </span>
   </div>
 
-  {#if !data.emoji.length}
+  {#if !inlineEmoji.length}
     <p style="font-size: 0.875rem; color: var(--muted); margin-bottom: 1rem;">
       You don't have any emoji yet — <a href="/upload">upload one</a> or
       <a href="/import/mastodon">import from Mastodon</a> to use them in posts.

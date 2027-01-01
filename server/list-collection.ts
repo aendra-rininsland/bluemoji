@@ -1,5 +1,6 @@
 import { defineQuery, InvalidRequestError } from "$hatk";
 import { itemView, resolveActorDid } from "./_pack-views.ts";
+import { kindSql, parseKind, type ItemKind } from "../app/lib/item-kind.ts";
 
 interface ItemRow {
   uri: string;
@@ -30,6 +31,12 @@ import { withoutTakenDownItems } from "./_label-effects.ts";
 export default defineQuery("blue.moji.collection.listCollection", async (ctx) => {
   const { repo, reverse } = ctx.params;
   const limit = ctx.limit ?? 50;
+  let kind: ItemKind | undefined;
+  try {
+    kind = parseKind(ctx.params.kind);
+  } catch (e) {
+    throw new InvalidRequestError((e as Error).message);
+  }
 
   const did = repo ? await resolveActorDid(ctx, repo) : (ctx.viewer?.did ?? null);
   if (!did) {
@@ -54,7 +61,7 @@ export default defineQuery("blue.moji.collection.listCollection", async (ctx) =>
   const rows = (await ctx.db.query(
     `SELECT uri, did, name, alt, created_at, cid, formats, sticker_formats, adult_only, copy_of, source, license
      FROM "blue.moji.collection.item"
-     WHERE did = $1 ${cursorClause}
+     WHERE did = $1 ${cursorClause} ${kindSql(kind)}
      ORDER BY created_at ${order}, cid ${order}
      LIMIT ${limit + 1}`,
     params,

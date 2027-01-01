@@ -225,17 +225,43 @@
       $type: "blue.moji.collection.item#formats_v1",
     };
 
-    for (const key of ["original", "png_128", "apng_128", "gif_128", "webp_128", "lottie"]) {
-      const ref = subject.formats?.[key];
-      const cid = ref?.ref?.$link;
-      if (!cid) continue;
-      const url = blobFetchUrl(item, cid);
-      if (!url) continue;
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const bytes = await res.blob();
-      const { blob } = await callXrpc("dev.hatk.uploadBlob", bytes);
-      formats[key] = blob;
+    // Re-upload each blob of a rendition set into the copier's repo
+    async function copyBlobs(
+      from: Record<string, any> | undefined,
+      keys: string[],
+      into: Record<string, unknown>,
+    ) {
+      for (const key of keys) {
+        const cid = from?.[key]?.ref?.$link;
+        if (!cid) continue;
+        const url = blobFetchUrl(item, cid);
+        if (!url) continue;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const { blob } = await callXrpc("dev.hatk.uploadBlob", await res.blob());
+        into[key] = blob;
+      }
+    }
+
+    await copyBlobs(
+      subject.formats,
+      ["original", "png_128", "apng_128", "gif_128", "webp_128", "lottie"],
+      formats,
+    );
+
+    // The full-size sticker renditions too: without them a sticker-only item
+    // would copy as an empty one, and an emoji would lose its sticker
+    const stickerFormats: Record<string, unknown> = {
+      $type: "blue.moji.collection.item#stickerFormats_v0",
+    };
+    await copyBlobs(
+      subject.stickerFormats,
+      ["png_512", "webp_512", "gif_512", "apng_512", "lottie"],
+      stickerFormats,
+    );
+    const hasStickerBlobs = Object.keys(stickerFormats).length > 1;
+    if (Object.keys(formats).length === 1 && !hasStickerBlobs) {
+      throw new Error(`:${subject.name}: couldn't be copied — none of its images could be fetched`);
     }
 
     await callXrpc("dev.hatk.putRecord", {
@@ -252,6 +278,7 @@
         ...(subject.license ? { license: subject.license } : {}),
         ...(subject.source ? { source: subject.source } : {}),
         formats,
+        ...(hasStickerBlobs ? { stickerFormats } : {}),
       },
     });
   }
@@ -655,9 +682,13 @@
           {#if item.subject.stickerFormats}
             <span
               style="font-size: 0.625rem; padding: 0.125rem 0.375rem; background: var(--border); color: var(--muted); border-radius: 999px;"
-              title="Has full-size sticker formats"
+              title={
+                item.stickerOnly
+                  ? "Full-size sticker only: no inline emoji version"
+                  : "Has full-size sticker formats"
+              }
             >
-              sticker
+              {item.stickerOnly ? "sticker only" : "sticker"}
             </span>
           {/if}
 

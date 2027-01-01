@@ -1,6 +1,7 @@
-import { defineQuery, NotFoundError } from "$hatk";
+import { defineQuery, InvalidRequestError, NotFoundError } from "$hatk";
 import { takendownItemUris } from "./_label-effects.ts";
 import { itemView, packView, type PackRow } from "./_pack-views.ts";
+import { matchesKind, parseKind, type ItemKind } from "../app/lib/item-kind.ts";
 
 interface PackItemRow {
   uri: string;
@@ -24,6 +25,12 @@ interface ItemRecord {
 export default defineQuery("blue.moji.packs.getPack", async (ctx) => {
   const { pack } = ctx.params;
   const limit = ctx.limit ?? 50;
+  let kind: ItemKind | undefined;
+  try {
+    kind = parseKind(ctx.params.kind);
+  } catch (e) {
+    throw new InvalidRequestError((e as Error).message);
+  }
 
   const packRows = (await ctx.db.query(`SELECT * FROM "blue.moji.packs.pack" WHERE uri = $1`, [
     pack,
@@ -72,6 +79,16 @@ export default defineQuery("blue.moji.packs.getPack", async (ctx) => {
     deduped.flatMap((row) => {
       const subject = subjects.get(row.subject);
       if (!subject || hidden.has(row.subject)) return [];
+      // The page (and its cursor) is laid out over all pack items, so a kind
+      // filter can leave it short without skipping anything
+      if (
+        !matchesKind(
+          { formats: subject.value.formats, stickerFormats: subject.value.stickerFormats },
+          kind,
+        )
+      ) {
+        return [];
+      }
       return [
         (async () => ({
           $type: "blue.moji.packs.defs#packItemView",

@@ -15,6 +15,8 @@
   let source = $state("");
   let adultOnly = $state(false);
   let asSticker = $state(true);
+  // Sticker only: no 128px inline rendition, just the full-size sticker (RFC 0003 amendment)
+  let stickerOnly = $state(false);
   let loading = $state(false);
   let error = $state("");
   let successUri = $state("");
@@ -101,25 +103,35 @@
         file.name,
         file.type,
       );
-      const { blob: original } = await callXrpc("dev.hatk.uploadBlob", file);
+      const wantSticker = asSticker || stickerOnly;
+      if (stickerOnly && kind === "lottie") {
+        throw new Error(
+          "Lottie animations can't be uploaded as sticker only yet: untick it to upload an emoji",
+        );
+      }
 
+      // A sticker-only item keeps `formats` empty: the key is required, its slots are not
       const formats: Record<string, unknown> = {
         $type: "blue.moji.collection.item#formats_v1",
-        original,
       };
+      if (!stickerOnly) {
+        const { blob: original } = await callXrpc("dev.hatk.uploadBlob", file);
+        formats.original = original;
+      }
 
       let stickerFormats: Record<string, unknown> | undefined;
 
       if (kind === "lottie") {
         // The lottie blob IS the original for Lottie files
-        formats.lottie = original;
+        formats.lottie = formats.original;
       } else {
-        const canvas = await resizeCanvas(file, 128);
-
-        // Static PNG fallback — always useful, canvas gives first frame for APNG
-        const pngBlob = await canvasToBlob(canvas, "image/png");
-        const { blob: png128 } = await callXrpc("dev.hatk.uploadBlob", pngBlob);
-        formats.png_128 = png128;
+        const canvas = stickerOnly ? null : await resizeCanvas(file, 128);
+        if (canvas) {
+          // Static PNG fallback — always useful, canvas gives first frame for APNG
+          const pngBlob = await canvasToBlob(canvas, "image/png");
+          const { blob: png128 } = await callXrpc("dev.hatk.uploadBlob", pngBlob);
+          formats.png_128 = png128;
+        }
 
         if (kind === "animated") {
           // Transcode (GIF, APNG or animated WebP) to properly-sized animated WebP
@@ -133,12 +145,14 @@
             const { webp128, webp512 } = await callXrpc("blue.moji.collection.transcodeAnimation", {
               data,
             });
-            const { blob: webp128Blob } = await callXrpc(
-              "dev.hatk.uploadBlob",
-              fromBase64(webp128, "image/webp"),
-            );
-            formats.webp_128 = webp128Blob;
-            if (asSticker && webp512) {
+            if (!stickerOnly) {
+              const { blob: webp128Blob } = await callXrpc(
+                "dev.hatk.uploadBlob",
+                fromBase64(webp128, "image/webp"),
+              );
+              formats.webp_128 = webp128Blob;
+            }
+            if (wantSticker && webp512) {
               const stickerBlob = fromBase64(webp512, "image/webp");
               if (stickerBlob.size <= 512_000) {
                 const { blob: webp512Blob } = await callXrpc("dev.hatk.uploadBlob", stickerBlob);
@@ -149,6 +163,11 @@
               }
             }
           } catch (transcodeErr) {
+            // A sticker-only item has nowhere to put a raw animation
+            if (stickerOnly)
+              throw new Error(
+                "Couldn't convert this animation to a sticker. Try again, or upload it as an emoji.",
+              );
             // Fall back to the old raw-upload behaviour rather than hard-
             // failing the whole upload if the transcode pipeline is down.
             console.error(
@@ -160,7 +179,7 @@
             const { blob: rawAnimation } = await callXrpc("dev.hatk.uploadBlob", rawBlob);
             formats[rawAnimationSlot(type)] = rawAnimation;
           }
-        } else if (type === "image/webp") {
+        } else if (type === "image/webp" && canvas) {
           const webpBlob = await canvasToBlob(canvas, "image/webp");
           const { blob: webp128 } = await callXrpc("dev.hatk.uploadBlob", webpBlob);
           formats.webp_128 = webp128;
@@ -170,7 +189,7 @@
       // Static raster sticker rendition (skipped when the animated transcode
       // already produced the sticker; an animation whose 512px version was too
       // big still gets a still sticker from its first frame)
-      if (asSticker && !stickerFormats && kind !== "lottie") {
+      if (wantSticker && !stickerFormats && kind !== "lottie") {
         const canvas512 = await resizeCanvas(file, 512);
         const sticker = await canvasToBlob(canvas512, "image/png");
         if (sticker.size <= 512_000) {
@@ -180,6 +199,11 @@
             png_512: png512,
           };
         }
+      }
+      if (stickerOnly && !stickerFormats) {
+        throw new Error(
+          "This image is too big for a sticker (512 KB at 512px). Try a smaller or simpler image.",
+        );
       }
 
       const alias = normalizeAlias(emojiName);
@@ -335,10 +359,25 @@
 
     <!-- Sticker -->
     <label
-      style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; user-select: none;"
+      style="display: flex; align-items: center; gap: 0.5rem; cursor: {stickerOnly
+        ? 'default'
+        : 'pointer'}; user-select: none; opacity: {stickerOnly ? 0.5 : 1};"
     >
-      <input type="checkbox" bind:checked={asSticker} />
+      <input type="checkbox" bind:checked={asSticker} disabled={stickerOnly} />
       Also generate a full-size sticker (512px, shareable as a post attachment)
+    </label>
+
+    <label
+      style="display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; user-select: none;"
+    >
+      <input type="checkbox" bind:checked={stickerOnly} style="margin-top: 0.25rem;" />
+      <span>
+        Sticker only
+        <span style="display: block; font-size: 0.8125rem; color: var(--muted);">
+          For art too detailed to shrink to an emoji. No 128px version is made, so it won't show up
+          in :emoji: autocomplete or reactions.
+        </span>
+      </span>
     </label>
 
     <!-- Adult only -->
@@ -360,7 +399,7 @@
           ? 0.5
           : 1};"
       >
-        {loading ? "Uploading…" : "Upload emoji"}
+        {loading ? "Uploading…" : stickerOnly ? "Upload sticker" : "Upload emoji"}
       </button>
     </div>
   </form>

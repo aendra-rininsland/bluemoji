@@ -1,6 +1,7 @@
 import { redirect } from "@sveltejs/kit";
 import { parseViewer } from "$hatk/client";
-import { resolvePds, imgUrl, animatedImgUrl } from "$lib/pds";
+import { resolvePds, imgUrl, animatedImgUrl, stickerThumbUrl } from "$lib/pds";
+import { hasInlineRendition, hasStickerRendition } from "$lib/item-kind";
 import { pdsGet } from "$lib/server/pds-get";
 import type { PageServerLoad } from "./$types";
 
@@ -40,7 +41,12 @@ export const load: PageServerLoad = async ({ cookies, fetch }) => {
     const v = r.value;
     const formats = v?.formats;
     // png_128 is a BlobRef in both formats_v0 and formats_v1
-    const imageUrl = imgUrl(did, formats?.png_128) ?? imgUrl(did, formats?.webp_128) ?? null;
+    // A sticker-only item has no inline rendition (RFC 0003 amendment): show its sticker
+    const stickerOnly = !hasInlineRendition(formats) && hasStickerRendition(v?.stickerFormats);
+    const imageUrl =
+      imgUrl(did, formats?.png_128) ??
+      imgUrl(did, formats?.webp_128) ??
+      (stickerOnly ? stickerThumbUrl(did, v?.stickerFormats) : null);
     // apng_128 is only a BlobRef in formats_v1; in v0 it's raw bytes
     const animatedUrl = animatedImgUrl(did, formats);
     const lottieUrl = imgUrl(did, formats?.lottie);
@@ -57,6 +63,7 @@ export const load: PageServerLoad = async ({ cookies, fetch }) => {
       imageUrl,
       animatedUrl,
       lottieUrl,
+      stickerOnly,
     };
   });
 

@@ -1,5 +1,6 @@
 import { defineQuery, InvalidRequestError } from "$hatk";
 import { itemView, resolveActorDid } from "./_pack-views.ts";
+import { kindSql, matchesKind, parseKind, type ItemKind } from "../app/lib/item-kind.ts";
 
 interface ItemValue {
   name: string;
@@ -43,6 +44,12 @@ export default defineQuery("blue.moji.collection.searchItems", async (ctx) => {
   const { q, repo } = ctx.params;
   if (!q || !q.trim()) throw new InvalidRequestError("q is required");
   const limit = ctx.limit ?? 25;
+  let kind: ItemKind | undefined;
+  try {
+    kind = parseKind(ctx.params.kind);
+  } catch (e) {
+    throw new InvalidRequestError((e as Error).message);
+  }
 
   // Scoped to one repo's own collection (e.g. a composer picker limited to
   // the signed-in user's emoji): a simple LIKE scan is plenty for a single
@@ -64,7 +71,7 @@ export default defineQuery("blue.moji.collection.searchItems", async (ctx) => {
     const rows = (await ctx.db.query(
       `SELECT uri, did, cid, created_at, name, alt, formats, sticker_formats, adult_only, copy_of, source, license
        FROM "blue.moji.collection.item"
-       WHERE did = $1 AND (name LIKE $2 OR alt LIKE $2) ${cursorClause}
+       WHERE did = $1 AND (name LIKE $2 OR alt LIKE $2) ${cursorClause} ${kindSql(kind)}
        ORDER BY created_at DESC, cid DESC
        LIMIT ${limit + 1}`,
       params,
@@ -107,7 +114,12 @@ export default defineQuery("blue.moji.collection.searchItems", async (ctx) => {
     cursor: ctx.cursor,
   });
 
-  const visibleRecords = await withoutTakenDownItems(ctx.db.query, records, (row) => row.uri);
+  // Filtering after the search means a page can come back short; the cursor
+  // still moves past everything the search returned, so nothing is skipped.
+  const ofKind = records.filter((row) =>
+    matchesKind({ formats: row.value.formats, stickerFormats: row.value.stickerFormats }, kind),
+  );
+  const visibleRecords = await withoutTakenDownItems(ctx.db.query, ofKind, (row) => row.uri);
   const items = await Promise.all(
     visibleRecords.map((row) =>
       itemView(ctx, {

@@ -412,7 +412,9 @@
                   alt={item.alt || item.name}
                   width="64"
                   height="64"
-                  style="object-fit: contain; image-rendering: pixelated; width: 100%; height: 100%;"
+                  style="object-fit: contain; {item.stickerOnly
+                    ? ''
+                    : 'image-rendering: pixelated; '}width: 100%; height: 100%;"
                 />
               {:else}
                 <span style="font-size: 1.5rem; color: var(--muted);">?</span>
@@ -425,6 +427,15 @@
             >
               {item.name}
             </span>
+
+            {#if item.stickerOnly}
+              <span
+                style="font-size: 0.625rem; padding: 0.125rem 0.375rem; background: var(--border); color: var(--muted); border-radius: 999px;"
+                title="Full-size sticker only: it has no inline emoji version"
+              >
+                sticker only
+              </span>
+            {/if}
 
             {#if item.adultOnly}
               <span

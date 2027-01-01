@@ -2,6 +2,7 @@ import { redirect } from "@sveltejs/kit";
 import { parseViewer } from "$hatk/client";
 import { imgUrl, animatedImgUrl } from "$lib/pds";
 import { INLINE_FORMAT_KEYS, type ComposeEmoji } from "$lib/compose";
+import { stickerThumbUrl } from "$lib/pds";
 import type { PageServerLoad } from "./$types";
 
 interface ItemView {
@@ -65,9 +66,11 @@ export const load: PageServerLoad = async ({ cookies, fetch }) => {
       formatCids,
       // Static thumbnail for the picker grid; animated rendition for the
       // composer preview so it matches how the post will render.
-      thumbUrl: item.formats
-        ? (imgUrl(item.did, item.formats.png_128) ?? imgUrl(item.did, item.formats.webp_128))
-        : null,
+      // (a sticker-only item has no inline rendition, so show its sticker)
+      thumbUrl:
+        (item.formats
+          ? (imgUrl(item.did, item.formats.png_128) ?? imgUrl(item.did, item.formats.webp_128))
+          : null) ?? (sf ? stickerThumbUrl(item.did, sf) : null),
       inlineUrl: item.formats
         ? (animatedImgUrl(item.did, item.formats) ?? imgUrl(item.did, item.formats.png_128))
         : null,
