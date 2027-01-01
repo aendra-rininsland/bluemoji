@@ -16,6 +16,8 @@
     "prepare": "vp config"
   },
   "dependencies": {
+    "@atproto/common": "^0.8.6",
+    "@atproto/crypto": "^0.5.7",
     "@hatk/hatk": "0.0.1-alpha.112",
     "@sveltejs/adapter-cloudflare": "^7.2.10",
     "@sveltejs/adapter-node": "^5.5.8",
