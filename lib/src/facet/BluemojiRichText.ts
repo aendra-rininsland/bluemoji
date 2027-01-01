@@ -12,6 +12,7 @@ import * as BlueMojiRichtextFacet from "../client/types/blue/moji/richtext/facet
 import * as BlueMojiCollectionItem from "../client/types/blue/moji/collection/item";
 import { detectFacets } from "./detect-facets";
 import { aliasToRkey } from "../util/alias";
+import { facetFormatsFromItem, isRecordNotFound } from "./facet-formats";
 
 // RFC 0005: Unicode-aware alias detection. All-digit aliases are excluded so
 // times like 3:30:45 don't facet; unresolvable aliases are dropped at
@@ -92,61 +93,74 @@ export class BluemojiRichText extends RichText {
 
   async detectFacets(agent: AtpAgent): Promise<void> {
     this.facets = await detectFacets(this.unicodeText);
-    if (this.facets) {
-      for (const facet of this.facets) {
-        for (const feature of facet.features) {
-          if (BlueMojiRichtextFacet.isMain(feature)) {
-            const { did: repo } = agent?.session || {};
+    if (!this.facets) return;
 
-            if (!repo) {
-              console.error("Bluemoji facet DID is unknown");
-              continue;
-            }
-
-            let rkey: string;
-            try {
-              rkey = aliasToRkey(feature.name);
-            } catch {
-              continue; // not a valid alias; leave as plain text
-            }
-
-            const { data: record } = await agent.com.atproto.repo.getRecord({
-              repo,
-              rkey,
-              collection: "blue.moji.collection.item",
-            });
-
-            if (BlueMojiCollectionItem.isRecord(record.value)) {
-              feature.alt = record.value.alt;
-              feature.did = repo;
-              feature.formats = {
-                $type: "blue.moji.richtext.facet#formats_v0",
-              };
-              if (BlueMojiCollectionItem.isFormats_v0(record.value.formats)) {
-                if (record.value.formats.png_128) {
-                  feature.formats.png_128 = record.value.formats.png_128.ref.toString();
-                }
-
-                if (record.value.formats.apng_128) {
-                  feature.formats.apng_128 = !!record.value.formats.apng_128;
-                }
-
-                if (record.value.formats.lottie) {
-                  feature.formats.lottie = !!record.value.formats.lottie;
-                }
-              }
-            }
-          } else if (AppBskyRichtextFacet.isMention(feature)) {
-            const did = await agent
-              .resolveHandle({ handle: feature.did })
-              .catch((_) => undefined)
-              .then((res) => res?.data.did);
-            feature.did = did || "";
-          }
+    const kept: Facet[] = [];
+    for (const facet of this.facets) {
+      const features: Facet["features"] = [];
+      for (const feature of facet.features) {
+        if (BlueMojiRichtextFacet.isMain(feature)) {
+          // An alias that is not one of the author's emoji (ordinary text such as
+          // ":this:") is left as plain text: its facet feature is dropped.
+          if (await this.hydrateEmoji(agent, feature)) features.push(feature);
+          continue;
         }
+        if (AppBskyRichtextFacet.isMention(feature)) {
+          const did = await agent
+            .resolveHandle({ handle: feature.did })
+            .catch((_) => undefined)
+            .then((res) => res?.data.did);
+          feature.did = did || "";
+        }
+        features.push(feature);
       }
-      this.facets.sort(facetSort);
+      if (features.length) kept.push({ ...facet, features });
     }
+    this.facets = kept;
+    this.facets.sort(facetSort);
+  }
+
+  /**
+   * Fill in a detected `:alias:` from the author's own `blue.moji.collection.item`.
+   * Returns false if it is not one of their emoji, in which case it stays text.
+   * Any other failure (a network or server error) is thrown, so a composer can
+   * retry rather than silently post plain text.
+   */
+  private async hydrateEmoji(
+    agent: AtpAgent,
+    feature: BlueMojiRichtextFacet.Main,
+  ): Promise<boolean> {
+    const { did: repo } = agent?.session || {};
+    if (!repo) {
+      console.error("Bluemoji facet DID is unknown");
+      return false;
+    }
+
+    let rkey: string;
+    try {
+      rkey = aliasToRkey(feature.name);
+    } catch {
+      return false; // not a valid alias
+    }
+
+    let record;
+    try {
+      ({ data: record } = await agent.com.atproto.repo.getRecord({
+        repo,
+        rkey,
+        collection: "blue.moji.collection.item",
+      }));
+    } catch (e) {
+      if (isRecordNotFound(e)) return false;
+      throw e;
+    }
+
+    if (!BlueMojiCollectionItem.isRecord(record.value)) return false;
+    const item = record.value as unknown as BlueMojiCollectionItem.Record;
+    feature.alt = item.alt;
+    feature.did = repo;
+    feature.formats = facetFormatsFromItem(item.formats);
+    return true;
   }
 }
 function cloneDeep<T>(v: T): T {

@@ -275,13 +275,12 @@ localhost:3000 PORT=3000 ...` for this reason — any `hatk start` run
   errors are false positives** (aliases exist only under hatk's vite plugin
   at runtime). Real errors are anything else.
 - Alias spec tests: `npx tsx lib/src/util/alias.test.ts` (6 tests; known IDN
-  vectors). `lib/src/facet/BluemojiRichText.test.ts` fails — its fixture does
-  `agent.session = {...}` directly, but `AtpAgent.session` is a getter-only
-  accessor as of the pinned `@atproto/api@0.19.11`; the test predates that API
-  change. Pre-existing, not a regression, and unrelated to anything in
-  `detect-facets.ts`/`BluemojiRichText.ts` (it fails before `detectFacets()`
-  is ever called). Needs the fixture rewritten to use a mock session, not a
-  direct assignment.
+  vectors). The library's tests are plain scripts too, run one at a time with
+  `npx tsx lib/src/facet/BluemojiRichText.test.ts` (the `test` script in `lib/` does
+  not work: `tsx` is not a workspace dependency and takes a single file). The facet tests
+  (`lib/src/facet/BluemojiRichText.test.ts`) use a stub agent, so they need no
+  network; `detectFacets` must write `formats_v1` facets (CID strings) and leave an
+  alias that is not one of the author's emoji as plain text.
 - `vp test` at root finds no tests (expected; tests live in `lib/`).
 - Local smoke boot without the docker PDS:
   `timeout 12 ./node_modules/.bin/hatk start` — check the `XRPC:` line lists

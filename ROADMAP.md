@@ -235,6 +235,9 @@ picker.ts`) is a debounced search-as-you-type Custom Element dispatching a
   renders this ranked list with day/week/month tabs, verified in a real
   browser (screenshot: `#1 :blobcat: 3 reactors` with an `18+` badge),
   linked from the homepage for both signed-in and signed-out visitors.
+  **Since made admin-only**: the list is live and uncurated, so `/gallery` now
+  404s for anyone not in `ADMINS` and its links are hidden from them;
+  `/featured` is the public page. The `getTrending` query itself is still public.
   Discovered along the way: local same-origin SSR `fetch("/xrpc/...")`
   calls (used by both this page and the pre-existing packs page) fail
   outright without `ORIGIN`/`PORT` env vars set — documented as hatk gotcha
