@@ -1,11 +1,12 @@
 import { defineSetup } from "$hatk";
-import { purgeAccount, purger } from "./_purge-runtime.ts";
+import { onLabelAppended } from "./_labeler.ts";
+import { purgeAccount, purgeLabelChange, purger } from "./_purge-runtime.ts";
 import { ensureStateTable, pollTakedowns } from "./_takedown-watch.ts";
 
 const POLL_MS = Number(process.env.CLOUDFLARE_PURGE_POLL_MS ?? 15_000);
 
 // Purge Cloudflare's cached getItem responses when an account is taken down or
-// reinstated. See server/_cache-purge.ts for why this is URL-based and best
+// reinstated, or an emoji label is applied or lifted. See server/_cache-purge.ts for why this is URL-based and best
 // effort. Disabled (with a log line) unless CLOUDFLARE_ZONE_ID and
 // CLOUDFLARE_API_TOKEN are set.
 export default defineSetup(async (ctx) => {
@@ -14,6 +15,10 @@ export default defineSetup(async (ctx) => {
     return;
   }
   await ensureStateTable(ctx.db);
+
+  // An emoji takedown (or adult) label applied or lifted by any route: /moderation,
+  // applyLabel, or a phone action. See purgeLabelChange.
+  onLabelAppended((label) => purgeLabelChange(ctx.db.query, label));
 
   let running = false;
   const tick = async () => {
