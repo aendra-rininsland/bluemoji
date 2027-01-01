@@ -16,16 +16,23 @@ $ npm install @aendra/bluemoji
 `react-native` and `lottie-react-native` are optional peer dependencies, so npm
 does not install them for you. Web, Node and Worker consumers never need them.
 If you use the React Native components (`src/components/react-native`), install
-both alongside the library:
+both alongside the library, with React 19.2 or newer:
 
 ```
 $ npm install @aendra/bluemoji react-native lottie-react-native
 ```
 
-Supported versions are `react-native@^0.74.4` and `lottie-react-native@>=7.3.6`.
-Note that `lottie-react-native` 7.5 and later require React 19.2 or newer. Before
-5.2.0, `lottie-react-native` was a regular dependency, so upgrading React Native
-apps must add it explicitly.
+The peer ranges are `react-native@>=0.74.4` and `lottie-react-native@>=7.3.6`.
+`lottie-react-native` 7.4 and later needs `react-native@>=0.84` and
+`react@>=19.2`. On an older React Native (0.74 to 0.83), pin the last
+compatible version instead:
+
+```
+$ npm install @aendra/bluemoji react-native lottie-react-native@7.3.6
+```
+
+Before 5.2.0, `lottie-react-native` was a regular dependency, so upgrading React
+Native apps must add it explicitly.
 
 ## Usage
 
