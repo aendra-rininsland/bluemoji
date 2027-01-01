@@ -37,6 +37,7 @@ import * as BlueMojiFeedGetReactionCounts from "./types/blue/moji/feed/getReacti
 import * as BlueMojiFeedGetReactions from "./types/blue/moji/feed/getReactions.js";
 import * as BlueMojiFeedGetTrending from "./types/blue/moji/feed/getTrending.js";
 import * as BlueMojiFeedReaction from "./types/blue/moji/feed/reaction.js";
+import * as BlueMojiModerationActOnReport from "./types/blue/moji/moderation/actOnReport.js";
 import * as BlueMojiModerationApplyLabel from "./types/blue/moji/moderation/applyLabel.js";
 import * as BlueMojiPacksDefs from "./types/blue/moji/packs/defs.js";
 import * as BlueMojiPacksGetActorPacks from "./types/blue/moji/packs/getActorPacks.js";
@@ -82,6 +83,7 @@ export * as BlueMojiFeedGetReactionCounts from "./types/blue/moji/feed/getReacti
 export * as BlueMojiFeedGetReactions from "./types/blue/moji/feed/getReactions.js";
 export * as BlueMojiFeedGetTrending from "./types/blue/moji/feed/getTrending.js";
 export * as BlueMojiFeedReaction from "./types/blue/moji/feed/reaction.js";
+export * as BlueMojiModerationActOnReport from "./types/blue/moji/moderation/actOnReport.js";
 export * as BlueMojiModerationApplyLabel from "./types/blue/moji/moderation/applyLabel.js";
 export * as BlueMojiPacksDefs from "./types/blue/moji/packs/defs.js";
 export * as BlueMojiPacksGetActorPacks from "./types/blue/moji/packs/getActorPacks.js";
@@ -718,6 +720,13 @@ export class BlueMojiModerationNS {
 
   constructor(client: XrpcClient) {
     this._client = client;
+  }
+
+  actOnReport(
+    data?: BlueMojiModerationActOnReport.InputSchema,
+    opts?: BlueMojiModerationActOnReport.CallOptions,
+  ): Promise<BlueMojiModerationActOnReport.Response> {
+    return this._client.call("blue.moji.moderation.actOnReport", opts?.qp, data, opts);
   }
 
   applyLabel(

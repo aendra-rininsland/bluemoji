@@ -1,10 +1,5 @@
 import { defineProcedure, InvalidRequestError } from "$hatk";
-import {
-  appendLabel,
-  ensureLabelTable,
-  keypairFromHex,
-  labelerConfigFromEnv,
-} from "./_labeler.ts";
+import { appendLabel, ensureLabelTable, keypairFromHex, labelerConfigFromEnv } from "./_labeler.ts";
 import { performAction } from "./_report-actions.ts";
 import { ensureOutbox, notifyConfigFromEnv } from "./_report-notify.ts";
 
@@ -20,7 +15,7 @@ export default defineProcedure("blue.moji.moderation.actOnReport", async (ctx) =
 
   await ensureOutbox(ctx.db);
   const out = await performAction(ctx.db, cfg, input.token, {
-    labelTakedown: async (uri) => {
+    labelTakedown: async (uri, lift) => {
       const config = labelerConfigFromEnv();
       if (!config) throw new InvalidRequestError("This AppView's labeler isn't configured");
       await ensureLabelTable(ctx.db);
@@ -28,6 +23,7 @@ export default defineProcedure("blue.moji.moderation.actOnReport", async (ctx) =
       await appendLabel(ctx.db, config, await keypair, {
         uri,
         val: "bluemoji-takedown",
+        neg: lift,
         origin: "admin",
         appliedBy: "phone",
         reason: "Action from a moderation notification",

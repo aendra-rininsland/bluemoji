@@ -25,7 +25,7 @@ export default defineSetup(async (ctx) => {
       const r = await tick(ctx.db, cfg);
       if (r.sent || r.failed || r.held) console.log("[report-notify]", r);
     } catch (e) {
-      console.error("[report-notify] tick failed", e);
+      console.error("[report-notify] tick failed:", e instanceof Error ? e.message : "error");
     } finally {
       running = false;
     }

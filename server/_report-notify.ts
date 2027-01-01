@@ -46,17 +46,23 @@ export function notifyConfigFromEnv(
   const topic = env.REPORT_NTFY_TOPIC?.trim();
   const secret = env.REPORT_ACTION_SECRET?.trim();
   const domain = env.RAILWAY_PUBLIC_DOMAIN?.trim();
-  const baseUrl = (env.REPORT_ACTION_BASE_URL?.trim() || (domain ? `https://${domain}` : "")).replace(
-    /\/+$/,
-    "",
-  );
-  if (!topic || !/^[A-Za-z0-9_-]{1,64}$/.test(topic)) return null;
+  const baseUrl = (
+    env.REPORT_ACTION_BASE_URL?.trim() || (domain ? `https://${domain}` : "")
+  ).replace(/\/+$/, "");
+  // On a public ntfy server the topic name is the only secret, so refuse a short one
+  if (!topic || !/^[A-Za-z0-9_-]{16,64}$/.test(topic)) return null;
   if (!secret || secret.length < SECRET_MIN) return null;
   // Buttons call this origin from the phone, so it has to be https (or local, for tests)
-  if (!/^https:\/\/[^/\s]+$/.test(baseUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl))
+  if (
+    !/^https:\/\/[^/\s]+$/.test(baseUrl) &&
+    !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl)
+  )
     return null;
   const server = (env.REPORT_NTFY_SERVER?.trim() || "https://ntfy.sh").replace(/\/+$/, "");
-  if (!/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(server) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(server))
+  if (
+    !/^https:\/\/[^/\s]+(\/[^\s]*)?$/.test(server) &&
+    !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(server)
+  )
     return null;
   const num = (v: string | undefined, d: number) => {
     const n = Number(v);
@@ -93,7 +99,7 @@ export function sanitizeReason(text: string, max = 140): string {
 export type SubjectKind = "emoji" | "pack" | "account" | "post" | "other";
 
 export function subjectKind(uri: string): SubjectKind {
-  if (/^did:/.test(uri)) return "account";
+  if (uri.startsWith("did:")) return "account";
   if (uri.includes("/blue.moji.collection.item/")) return "emoji";
   if (uri.includes("/blue.moji.packs.pack/")) return "pack";
   if (uri.includes("/app.bsky.feed.post/")) return "post";
@@ -124,6 +130,21 @@ export async function ensureOutbox(db: Db) {
     CREATE TABLE IF NOT EXISTS report_notify_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    )
+  `);
+  // What each phone action changed, so it can be put back
+  await db.run(`
+    CREATE TABLE IF NOT EXISTS report_action_log (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      subject_uri TEXT NOT NULL,
+      action TEXT NOT NULL,
+      report_ids TEXT NOT NULL,
+      report_status TEXT NOT NULL,
+      prior_repo_status TEXT,
+      label_val TEXT,
+      emoji_label INTEGER NOT NULL DEFAULT 0,
+      done_at INTEGER NOT NULL,
+      undone_at INTEGER
     )
   `);
   await db.run(`
@@ -295,7 +316,12 @@ export function composeGroup(cfg: NotifyConfig, g: Group, nowMs: number = Date.n
   };
 }
 
-export function composeConfirm(cfg: NotifyConfig, subjectUri: string, maxReport: number, nowMs = Date.now()): NtfyMessage {
+export function composeConfirm(
+  cfg: NotifyConfig,
+  subjectUri: string,
+  maxReport: number,
+  nowMs = Date.now(),
+): NtfyMessage {
   const kind = subjectKind(subjectUri);
   const { token } = signToken(
     cfg.secret,
@@ -312,12 +338,26 @@ export function composeConfirm(cfg: NotifyConfig, subjectUri: string, maxReport:
   };
 }
 
-export function composeResult(cfg: NotifyConfig, text: string): NtfyMessage {
-  return { topic: cfg.topic, title: "moji.blue moderation", message: text, priority: 2, tags: ["white_check_mark"] };
+/** The receipt for every action taken, with an Undo button when the action can be reversed. */
+export function composeResult(cfg: NotifyConfig, text: string, undoToken?: string): NtfyMessage {
+  return {
+    topic: cfg.topic,
+    title: "moji.blue moderation",
+    message: text,
+    priority: undoToken ? 3 : 2,
+    tags: ["white_check_mark"],
+    actions: undoToken ? [button(cfg, "Undo", undoToken)] : undefined,
+  };
 }
 
 export function composeDigest(cfg: NotifyConfig, text: string): NtfyMessage {
-  return { topic: cfg.topic, title: "moji.blue reports", message: text, priority: 3, tags: ["inbox_tray"] };
+  return {
+    topic: cfg.topic,
+    title: "moji.blue reports",
+    message: text,
+    priority: 3,
+    tags: ["inbox_tray"],
+  };
 }
 
 // ---------- delivery ----------
@@ -325,7 +365,11 @@ export function composeDigest(cfg: NotifyConfig, text: string): NtfyMessage {
 export type Fetch = typeof fetch;
 
 /** Publish one message to ntfy. Throws on any non-2xx so the caller retries. */
-export async function publish(cfg: NotifyConfig, msg: NtfyMessage, f: Fetch = fetch): Promise<void> {
+export async function publish(
+  cfg: NotifyConfig,
+  msg: NtfyMessage,
+  f: Fetch = fetch,
+): Promise<void> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (cfg.accessToken) headers.Authorization = `Bearer ${cfg.accessToken}`;
   const res = await f(cfg.server, {
@@ -341,7 +385,10 @@ const BACKOFF_MAX = 3600;
 
 async function markSent(db: Db, ids: number[], nowSec: number) {
   for (const id of ids) {
-    await db.run(`UPDATE report_notify SET state = 'sent', sent_at = $1 WHERE report_id = $2`, [nowSec, id]);
+    await db.run(`UPDATE report_notify SET state = 'sent', sent_at = $1 WHERE report_id = $2`, [
+      nowSec,
+      id,
+    ]);
   }
 }
 
@@ -384,9 +431,14 @@ export async function tick(
 
   const { backlog } = await enqueueNew(db);
   if (backlog > 0) {
-    await publish(cfg, composeDigest(cfg, `Report notifications are on. ${backlog} report${backlog === 1 ? " was" : "s were"} already open; review them in the web queue.`), f).catch(
-      () => {},
-    );
+    await publish(
+      cfg,
+      composeDigest(
+        cfg,
+        `Report notifications are on. ${backlog} report${backlog === 1 ? " was" : "s were"} already open; review them in the web queue.`,
+      ),
+      f,
+    ).catch(() => {});
   }
 
   const groups = await dueGroups(db, cfg, nowSec);
@@ -412,7 +464,14 @@ export async function tick(
     const lastDigest = Number((await getMeta(db, "last_digest")) ?? 0);
     if (nowSec - lastDigest >= 3600) {
       try {
-        await publish(cfg, composeDigest(cfg, `${result.held} more report${result.held === 1 ? " is" : "s are"} waiting. Notifications are capped at ${cfg.maxPerHour} an hour; the rest follow as the cap allows.`), f);
+        await publish(
+          cfg,
+          composeDigest(
+            cfg,
+            `${result.held} more report${result.held === 1 ? " is" : "s are"} waiting. Notifications are capped at ${cfg.maxPerHour} an hour; the rest follow as the cap allows.`,
+          ),
+          f,
+        );
         await setMeta(db, "last_digest", String(nowSec));
         result.digest = true;
       } catch {

@@ -4,7 +4,7 @@
   "defs": {
     "main": {
       "type": "procedure",
-      "description": "Act on the open reports about one subject, using a signed single-use token from a moderation notification (no login). Tokens expire, name one action on one subject, and cover only the reports that existed when issued. Implemented by AppView.",
+      "description": "Act on the open reports about one subject, using a signed single-use token from a moderation notification (no login). Tokens expire, name one action on one subject, and cover only the reports that existed when issued. An `undo` token reverses one earlier action. Implemented by AppView.",
       "input": {
         "encoding": "application/json",
         "schema": {
@@ -23,7 +23,7 @@
           "properties": {
             "status": {
               "type": "string",
-              "knownValues": ["applied", "confirmation-sent", "already-handled"]
+              "knownValues": ["applied", "undone", "confirmation-sent", "already-handled"]
             }
           }
         }

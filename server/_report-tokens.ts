@@ -9,14 +9,14 @@
 // burned on first use (see _report-actions.ts).
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const ACTIONS = ["dismiss", "label", "takedown-ask", "takedown"] as const;
+export const ACTIONS = ["dismiss", "label", "takedown-ask", "takedown", "undo"] as const;
 export type ReportAction = (typeof ACTIONS)[number];
 
 export interface TokenClaims {
   /** The reported subject: an AT-URI or a bare DID. */
   s: string;
   a: ReportAction;
-  /** Newest report id the decision covers. Reports filed later are untouched. */
+  /** Newest report id the decision covers (reports filed later are untouched); for `undo`, the action-log id. */
   m: number;
   /** Expiry, unix seconds. */
   e: number;
@@ -55,7 +55,11 @@ export type VerifyResult =
   | { ok: true; claims: TokenClaims }
   | { ok: false; reason: "malformed" | "bad-signature" | "expired" };
 
-export function verifyToken(secret: string, token: unknown, nowMs: number = Date.now()): VerifyResult {
+export function verifyToken(
+  secret: string,
+  token: unknown,
+  nowMs: number = Date.now(),
+): VerifyResult {
   if (typeof token !== "string" || token.length > 2048) return { ok: false, reason: "malformed" };
   const parts = token.split(".");
   if (parts.length !== 2) return { ok: false, reason: "malformed" };
