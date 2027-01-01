@@ -142,6 +142,31 @@ BluemojiPicker.register();
 `blue.moji.collection.searchItems` and an `/img/{did}/{cid}` blob proxy (or
 override the `imgUrl` property with a custom resolver).
 
+#### React Native / Expo
+
+`<BluemojiPicker>` is the same picker for native apps — pure React Native
+primitives (`View`/`TextInput`/`FlatList`/`Image`), no native modules, so it
+works in a stock Expo Go app with no config plugins:
+
+```tsx
+import {
+  BluemojiPicker,
+  type BluemojiPickResult,
+} from "@aendra/bluemoji/components/react-native/picker";
+
+<BluemojiPicker
+  apiBase="https://moji.blue"
+  repo={viewerDid} // omit for network-wide search
+  onPick={(item: BluemojiPickResult) => {
+    // item = { uri, did, name, alt }
+    insertAtCursor(item.name);
+  }}
+/>;
+```
+
+Shipped as raw `.tsx` (Metro transpiles TypeScript/JSX from `node_modules` by
+convention, unlike most web bundlers) — no separate build step needed.
+
 ### Components
 
 A few display components are in development for multiple targets. To start, I hope to include renderer components for:
@@ -149,6 +174,8 @@ A few display components are in development for multiple targets. To start, I ho
 - [ ] React
 - [ ] React Native
 - [x] Web Component Custom Element (`<blue-moji>`, single-emoji display — see `components/webcomponent/webcomponent.ts`)
+
+(Pickers are a separate, already-finished component — see [Emoji picker](#emoji-picker) above for both the web and React Native versions.)
 
 ## Repo Contents
 
