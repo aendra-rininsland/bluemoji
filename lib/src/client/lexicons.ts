@@ -2981,7 +2981,7 @@ export const schemaDict = {
             formats: {
               type: "union",
               description:
-                "Open union to allow for future formats. #formats_v0 is deprecated: writers MUST write #formats_v1 (see RFC 0001 Adoption strategy / RFC 0005). Readers SHOULD continue to accept #formats_v0 for historical records.",
+                "Open union to allow for future formats. #formats_v0 is deprecated: writers MUST write #formats_v1 (see RFC 0001 Adoption strategy / RFC 0005). Readers SHOULD continue to accept #formats_v0 for historical records. The key is required but every slot inside it is optional: a sticker-only item (RFC 0003 amendment) has an empty #formats_v1 and a stickerFormats.",
               refs: [
                 "lex:blue.moji.collection.item#formats_v0",
                 "lex:blue.moji.collection.item#formats_v1",
@@ -2991,7 +2991,7 @@ export const schemaDict = {
             stickerFormats: {
               type: "union",
               description:
-                "Optional full-size renditions for use as a sticker (post attachment via blue.moji.embed.sticker). Presence of this field marks the item as sticker-capable; items with only 'formats' are inline emoji.",
+                "Optional full-size renditions for use as a sticker (post attachment via blue.moji.embed.sticker). Presence of this field marks the item as sticker-capable; items with only 'formats' are inline emoji. With an empty 'formats' the item is a sticker only and emoji UIs skip it.",
               refs: ["lex:blue.moji.collection.item#stickerFormats_v0"],
               closed: false,
             },

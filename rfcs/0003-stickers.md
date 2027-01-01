@@ -74,6 +74,8 @@ alias namespace, and a single moderation surface.
 
 - An item **with only `formats`** is an inline emoji.
 - An item **with `stickerFormats`** is additionally usable as a sticker.
+- An item with `stickerFormats` and an _empty_ `formats` is a sticker only
+  (see the amendment below).
 
 There is deliberately no `kind` enum: capability is expressed by the presence
 of renditions, so a record can be both, and older records remain valid emoji
@@ -102,6 +104,80 @@ Clients that do not understand `blue.moji.embed.sticker` will simply not
 render the embed — the post text still stands alone, which is the same
 degradation mode as an unknown external embed. `name` doubles as fallback text
 for clients that partially understand the embed.
+
+## Amendment: sticker-only items
+
+Some stickers make poor emoji: a 512px illustration shrunk to 128px is
+unreadable, and a sticker pack has no use for inline renditions. An item may
+therefore be **sticker-only**. Nothing in the schema changes; this section
+defines what the existing fields already allow, so that implementations agree
+(raised in issue #34 by an implementer building sticker support on these
+lexicons).
+
+**The shape.** `formats` is a required key of `blue.moji.collection.item`, but
+every slot inside it is optional. A sticker-only item carries an _empty_
+`#formats_v1` plus a `stickerFormats`:
+
+```json
+{
+  "$type": "blue.moji.collection.item",
+  "name": ":bigcat:",
+  "createdAt": "2026-12-20T00:00:00.000Z",
+  "formats": { "$type": "blue.moji.collection.item#formats_v1" },
+  "stickerFormats": {
+    "$type": "blue.moji.collection.item#stickerFormats_v0",
+    "png_512": { "$type": "blob", "ref": { "$link": "…" }, "mimeType": "image/png", "size": 123456 }
+  }
+}
+```
+
+Leaving the `formats` key out is **invalid** (the record fails lexicon validation). Keep the
+empty object.
+
+**Renditions.** An _inline rendition_ is a `png_128`, `webp_128`, `gif_128`,
+`apng_128` or `lottie` slot in `formats`. `original` is not one: it is the
+uploader's source file, not something to draw inline. A _sticker rendition_ is
+any slot present in `stickerFormats`. Writers of a sticker-only item SHOULD
+leave `formats` empty rather than keep an `original`, so that "no inline
+rendition" is visible at a glance; readers MUST decide by the slots above, not
+by whether the object is literally empty.
+
+**Kinds.** Capability is still derived from renditions, never declared, so
+there is still no `kind` field on the record:
+
+| Inline renditions | Sticker renditions | The item is…                                   |
+| ----------------- | ------------------ | ---------------------------------------------- |
+| yes               | no                 | an emoji                                       |
+| yes               | yes                | an emoji and a sticker                         |
+| no                | yes                | a sticker only                                 |
+| no                | no                 | unusable: an AppView SHOULD list it as neither |
+
+**What consumers do with a sticker-only item:**
+
+- **Emoji surfaces** (`:alias:` autocomplete, emoji pickers, reaction pickers,
+  the emoji part of a pack) skip items with no inline rendition. A facet or
+  `emojiRef` that nonetheless points at one has nothing to draw, so a renderer
+  falls back to the `:name:` text, exactly as it does for any unverifiable or
+  unrenderable claim. Writers MUST NOT create facets for sticker-only items.
+- **Sticker surfaces** (the sticker composer, sticker packs) list items with
+  a sticker rendition, whether or not they also have inline ones.
+- **Generic lists** (a user's collection, a pack page) show sticker-only items
+  using their sticker rendition as the thumbnail, so they do not appear blank.
+- **Copying** an item copies _both_ `formats` and `stickerFormats`. A copy
+  that drops `stickerFormats` turns a sticker-only item into an unusable one.
+- **Packs** need no change: a pack of sticker-only items is a sticker pack,
+  a pack of emoji is an emoji pack, and a mixed pack is both. `packitem`
+  records point at items; they do not care which kind.
+- **Verification** is unchanged: the claim is checked against the indexed item
+  as for any emoji, and only its sticker renditions are then drawn.
+
+**AppView filter.** AppViews MAY accept an optional `kind` query parameter,
+`emoji` or `sticker`, on item-listing queries (`blue.moji.collection.searchItems`,
+`blue.moji.collection.listCollection`, `blue.moji.packs.getPack`). `emoji`
+returns only items with an inline rendition; `sticker` only items with a
+sticker rendition; omitted returns everything, as before. An item with both
+appears under both. Clients that do not pass `kind` keep receiving sticker-only
+items with an empty `formats` and must skip those they cannot draw.
 
 # Drawbacks
 

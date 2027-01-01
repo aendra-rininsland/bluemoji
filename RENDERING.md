@@ -161,7 +161,11 @@ internal network. Pass a `fetch` that only connects to public https hosts.
   integration required.
 - **Stickers** (`blue.moji.embed.sticker` on `post.embed`) render the same
   way as facets — `did` + a format CID — just full-size instead of inline,
-  and worth the same verification caveat.
+  and worth the same verification caveat. An item can be sticker-only (an
+  empty `formats` plus a `stickerFormats`, RFC 0003 amendment): if you render
+  facets and find an item with none of `png_128`, `webp_128`, `gif_128`,
+  `apng_128` or `lottie`, there is nothing to draw inline, so show the
+  `:name:` text.
 - **Packs** (`blue.moji.packs.getPack`) are how users discover and copy
   curated groups of Bluemoji; nothing to render inline, just a nice
   "browse and copy" surface if you have room for one.
