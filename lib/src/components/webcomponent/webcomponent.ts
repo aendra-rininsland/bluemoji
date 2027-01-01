@@ -24,11 +24,9 @@ export class BluemojiWebComponent extends HTMLElement {
     }
   }
 
-  register() {
-    try {
+  static register() {
+    if (!customElements.get("blue-moji")) {
       customElements.define("blue-moji", BluemojiWebComponent);
-    } catch (e) {
-      console.error(e);
     }
   }
 }
