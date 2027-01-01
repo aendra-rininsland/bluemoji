@@ -1,0 +1,33 @@
+{
+  "lexicon": 1,
+  "id": "blue.moji.moderation.actOnReport",
+  "defs": {
+    "main": {
+      "type": "procedure",
+      "description": "Act on the open reports about one subject, using a signed single-use token from a moderation notification (no login). Tokens expire, name one action on one subject, and cover only the reports that existed when issued. Implemented by AppView.",
+      "input": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["token"],
+          "properties": {
+            "token": { "type": "string", "maxLength": 2048 }
+          }
+        }
+      },
+      "output": {
+        "encoding": "application/json",
+        "schema": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "knownValues": ["applied", "confirmation-sent", "already-handled"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
