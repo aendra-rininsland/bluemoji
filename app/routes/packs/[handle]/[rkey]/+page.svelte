@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getPackPage, appendPage } from "$lib/pack-page";
   import { callXrpc } from "$hatk/client";
   import { invalidateAll } from "$app/navigation";
   import { aliasToRkey } from "$lib/alias";
@@ -13,6 +14,34 @@
   } from "$lib/packs";
 
   let { data } = $props();
+
+  // A navigation or invalidation replaces the first page. Never append a
+  // response from the previous pack to its replacement.
+  let pages = $derived({ items: data.items, cursor: data.cursor });
+  let items = $derived(pages.items);
+  let loadingMore = $state(false);
+  let failedPage = $state.raw<typeof pages | null>(null);
+  let pageError = $derived(failedPage === pages);
+
+  async function loadMore() {
+    const start = pages;
+    if (loadingMore || !start.cursor) return;
+    loadingMore = true;
+    failedPage = null;
+    try {
+      const page = await getPackPage(fetch, data.packUri, start.cursor);
+      if (pages !== start) return;
+      if (!page.ok || page.cursor === start.cursor) {
+        failedPage = start;
+        return;
+      }
+      pages = { items: appendPage(start.items, page.items), cursor: page.cursor };
+    } catch {
+      if (pages === start) failedPage = start;
+    } finally {
+      loadingMore = false;
+    }
+  }
 
   let hovered = $state<string | null>(null);
   let showPicker = $state(false);
@@ -147,8 +176,8 @@
     }
   }
 
-  const inPack = $derived(new Set(data.items.map((i: any) => i.subject.uri).filter(Boolean)));
-  const hasStickers = $derived(data.items.some((i: any) => i.subject.stickerFormats));
+  const inPack = $derived(new Set(items.map((i: any) => i.subject.uri).filter(Boolean)));
+  const hasStickers = $derived(items.some((i: any) => i.subject.stickerFormats));
   const exportHref = $derived(
     `/packs/${data.pack.creator.did}/${data.packUri.split("/").pop()}/export`,
   );
@@ -209,9 +238,9 @@
   }
 
   const copyableCount = $derived(
-    data.items.filter((i: any) => canCopy(i) && !copied.has(i.subject.uri ?? "")).length,
+    items.filter((i: any) => canCopy(i) && !copied.has(i.subject.uri ?? "")).length,
   );
-  const uncopyableCount = $derived(data.items.filter((i: any) => !canCopy(i)).length);
+  const uncopyableCount = $derived(items.filter((i: any) => !canCopy(i)).length);
 
   /** Copy one pack item's blobs + record into the signed-in user's repo. */
   async function copyItem(item: any) {
@@ -306,7 +335,7 @@
     busy = "*";
     error = "";
     try {
-      for (const item of data.items) {
+      for (const item of items) {
         if (!item.subject.uri || copied.has(item.subject.uri ?? "") || !canCopy(item)) continue;
         await copyItem(item);
         copied = new Set([...copied, item.subject.uri as string]);
@@ -322,7 +351,7 @@
   const ogTitle = `${data.pack.name} — a Bluemoji pack`;
   const ogDescription =
     data.pack.description?.replace(/\s+/g, " ").trim() ||
-    `${data.pack.packItemCount ?? data.items.length} custom emoji, shared via moji.blue`;
+    `${data.pack.packItemCount ?? items.length} custom emoji, shared via moji.blue`;
   const ogImage = `https://moji.blue/og/packs/${encodeURIComponent(data.pack.creator.did)}/${encodeURIComponent(packRkey)}`;
   const ogUrl = `https://moji.blue/packs/${data.pack.creator.did}/${packRkey}`;
 </script>
@@ -425,8 +454,8 @@
         <h2 style="margin-bottom: 0.25rem;">{data.pack.name}</h2>
         <p style="font-size: 0.875rem; color: var(--muted); margin-bottom: 0.5rem;">
           by @{data.pack.creator.handle} ·
-          {data.pack.packItemCount ?? data.items.length} emoji{(data.pack.packItemCount ??
-            data.items.length) === 1
+          {data.pack.packItemCount ?? items.length} emoji{(data.pack.packItemCount ??
+            items.length) === 1
             ? ""
             : "s"}
         </p>
@@ -487,7 +516,7 @@
           disabled={busy !== null || copyableCount === 0}
           title={
             uncopyableCount > 0
-              ? `${uncopyableCount} emoji in this pack can't be copied (no license, or all rights reserved)`
+              ? `${uncopyableCount} loaded emoji can't be copied (no license, or all rights reserved)`
               : undefined
           }
           style="padding: 0.375rem 0.875rem; background: var(--accent); color: #fff; border: none; border-radius: 4px; font-size: 0.875rem; cursor: pointer; opacity: {busy !==
@@ -497,7 +526,7 @@
         >
           {busy === "*"
             ? "Copying…"
-            : uncopyableCount > 0
+            : uncopyableCount > 0 || pages.cursor
               ? `Copy ${copyableCount} to my collection`
               : "Copy all to my collection"}
         </button>
@@ -621,7 +650,7 @@
   {/if}
 
   <!-- Pack items -->
-  {#if data.items.length === 0}
+  {#if items.length === 0 && !pages.cursor}
     <div
       style="text-align: center; padding: 3rem 2rem; color: var(--muted); border: 1px dashed var(--border); border-radius: 8px;"
     >
@@ -631,7 +660,7 @@
     <div
       style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.75rem;"
     >
-      {#each data.items as item (item.uri)}
+      {#each items as item (item.uri)}
         <div
           style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0.75rem 0.5rem; border: 1px solid var(--border); border-radius: 8px;"
           onmouseenter={() => (hovered = item.uri)}
@@ -752,6 +781,18 @@
           {/if}
         </div>
       {/each}
+    </div>
+  {/if}
+  {#if pages.cursor}
+    <div style="text-align: center; margin-top: 1.5rem;">
+      {#if pageError}<p role="alert">Could not load more emoji.</p>{/if}
+      <button
+        onclick={loadMore}
+        disabled={loadingMore || busy !== null}
+        style="padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; cursor: pointer;"
+      >
+        {loadingMore ? "Loading…" : pageError ? "Try again" : "Load more"}
+      </button>
     </div>
   {/if}
 </main>
