@@ -113,6 +113,11 @@ URL construction (see this repo's `/img/{did}/{cid}` proxy in
 example) rather than hot-linking PDS `getBlob` URLs from rendered content —
 PDSes aren't CDNs and don't expect client-scale traffic.
 
+You don't have to write that proxy: `@aendra/bluemoji/img-proxy` is the same
+hardened core moji.blue runs, with a ready Cloudflare Worker in
+`lib/examples/cloudflare-worker`. Point its `authorize` at an AppView's
+`blue.moji.collection.checkBlob` so it isn't an open image CDN.
+
 ---
 
 ## Track A: Forking `bluesky-social/social-app`
@@ -378,6 +383,12 @@ Before shipping any of the above, confirm:
       will silently only get results for the last URI until that's patched
       upstream. Not your bug to fix, but worth knowing if a batch call
       looks like it's dropping results.
+      The comma-joined single value (`uris=a,b`) that moji.blue also accepts
+      is a **workaround for that bug, not part of the standard**. The lexicons
+      declare ordinary array parameters, so an AppView you build should accept
+      the repeated form (`uris=a&uris=b`) and clients you write should send it.
+      Don't depend on the comma form in anything meant to work against other
+      AppViews.
 
 ### 2.7 Fork maintenance considerations
 

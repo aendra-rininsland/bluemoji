@@ -139,6 +139,14 @@ pack` isn't a substitute either: it forwards to tsdown and ignores this
    `dist/`) and imported it — confirmed the exports are correct as an
    actual installed dependency, not just a local build artifact.
 
+   **Releasing now** (`.github/workflows/publish-lib.yml`): bump `lib/package.json`,
+   merge, then publish a GitHub release tagged `lib-v<version>` (pre-release box
+   ticked exactly for `-rc` style versions), with the release notes. That stages
+   the version on npm (`npm stage publish`); approve it with 2FA to make it
+   live. The workflow can also be run manually with `dry_run`. Uses npm trusted
+   publishing (OIDC), so no npm token is stored; the package's Trusted Publisher
+   setting on npmjs.com must name this repo and workflow file.
+
 5. **Backfill/monitoring hygiene** — checked 2026-07-08: memory 206 MB
    current / 219 MB max over the last hour (8 GB limit), disk 138 MB / 500 MB
    (28%), zero 5xx errors. Healthy; no `hatk reset` needed right now. Revisit
@@ -235,6 +243,9 @@ picker.ts`) is a debounced search-as-you-type Custom Element dispatching a
   renders this ranked list with day/week/month tabs, verified in a real
   browser (screenshot: `#1 :blobcat: 3 reactors` with an `18+` badge),
   linked from the homepage for both signed-in and signed-out visitors.
+  **Since made admin-only**: the list is live and uncurated, so `/gallery` now
+  404s for anyone not in `ADMINS` and its links are hidden from them;
+  `/featured` is the public page. The `getTrending` query itself is still public.
   Discovered along the way: local same-origin SSR `fetch("/xrpc/...")`
   calls (used by both this page and the pre-existing packs page) fail
   outright without `ORIGIN`/`PORT` env vars set — documented as hatk gotcha

@@ -18,9 +18,11 @@
     "src/index.ts",
     "src/facet/**/*.ts",
     "src/render/**/*.ts",
+    "src/img-proxy/**/*.ts",
     "src/verify/**/*.ts",
     "src/client/**/*.ts",
-    "src/util/**/*.ts"
+    "src/util/**/*.ts",
+    "src/components/webcomponent/**/*.ts"
   ],
-  "exclude": ["src/**/*.test.ts", "src/components/**/*"]
+  "exclude": ["src/**/*.test.ts", "src/components/react/**/*", "src/components/react-native/**/*"]
 }

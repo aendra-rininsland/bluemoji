@@ -1,6 +1,7 @@
 {
   "name": "bluemoji-server",
   "private": true,
+  "license": "MIT",
   "workspaces": [
     "lib"
   ],
@@ -17,25 +18,24 @@
   "dependencies": {
     "@atproto/common": "^0.8.6",
     "@atproto/crypto": "^0.5.7",
-    "@hatk/hatk": "^0.0.1-alpha.42",
-    "@sveltejs/adapter-cloudflare": "^7.2.8",
-    "@sveltejs/adapter-node": "^5.5.4",
-    "@sveltejs/kit": "^2.55.0",
-    "undici": "^7.30.1",
+    "@hatk/hatk": "0.0.1-alpha.112",
+    "@sveltejs/adapter-cloudflare": "^7.2.10",
+    "@sveltejs/adapter-node": "^5.5.8",
+    "@sveltejs/kit": "^2.70.4",
+    "sharp": "^0.35.6",
+    "undici": "^7.30.5",
     "yazl": "^3.3.1"
   },
   "devDependencies": {
     "@types/node": "^24",
     "@types/yazl": "^3.3.1",
-    "@voidzero-dev/vite-plus-core": "^0.1.11",
     "svelte": "^5",
     "svelte-check": "^4",
     "typescript": "^5",
-    "vite-plus": "^0.1.11"
+    "vite-plus": "^1.12.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
-    "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000"
   },
   "packageManager": "npm@11.13.0"
 }

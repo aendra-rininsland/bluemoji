@@ -1,0 +1,91 @@
+# Publishes @aendra/bluemoji (the `lib` workspace) to npm using trusted
+# publishing (OIDC): no NPM_TOKEN secret is stored anywhere. npm must have this
+# repo + workflow filename registered as a trusted publisher for the package
+# (npmjs.com > @aendra/bluemoji > Settings > Trusted Publisher).
+#
+# Release: bump lib/package.json "version", merge, then publish a GitHub
+# release whose tag is `lib-v<version>` (e.g. `lib-v5.2.0`, targeting main) with
+# the release notes. Tick "pre-release" exactly when the version has a
+# pre-release suffix (5.3.0-rc.0). Drafts do nothing. You can also run this
+# workflow manually from the Actions tab (use dry_run first to rehearse). The
+# workflow only *stages* the release; approve it (2FA) to make it live.
+name: Publish @aendra/bluemoji
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and pack only; do not publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-lib
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only lib releases publish; other GitHub releases in this repo are ignored.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'lib-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for npm trusted publishing + provenance
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # `npm stage` needs npm >= 11.15.0 (trusted publishing needs >= 11.5.1).
+      - name: Install npm 11 (latest)
+        run: npm install -g npm@11 && npm --version
+
+      - run: npm ci
+
+      - name: Verify tag matches lib/package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "lib-v${v}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match lib/package.json version ${v}" >&2
+            exit 1
+          fi
+
+      - name: Verify the release's pre-release flag matches the version
+        if: github.event_name == 'release'
+        env:
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          case "$v" in *-*) want=true ;; *) want=false ;; esac
+          if [ "$IS_PRERELEASE" != "$want" ]; then
+            echo "Release pre-release flag is ${IS_PRERELEASE} but version ${v} needs ${want}" >&2
+            exit 1
+          fi
+
+      - name: Build
+        run: npm run build -w lib
+
+      - name: Show tarball contents
+        run: npm pack -w lib --dry-run
+
+      # Staged publishing: this uploads the tarball to npm's stage queue; it
+      # is NOT live until a maintainer approves it with 2FA, either on
+      # npmjs.com or with `npm stage approve <stage-id>`. Pre-releases go to
+      # the `next` tag so they can never become `latest`.
+      - name: Stage publish
+        if: github.event_name == 'release' || inputs.dry_run == false
+        run: |
+          v="$(node -p "require('./lib/package.json').version")"
+          tag=latest
+          case "$v" in *-*) tag=next ;; esac
+          npm stage publish -w lib --access public --provenance --tag "$tag"
+          npm stage list -w lib || true
